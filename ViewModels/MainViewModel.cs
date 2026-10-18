@@ -88,6 +88,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _hasAlerts = false;
     [ObservableProperty] private string _alertButtonColor = "#9CA3AF";
 
+    public ObservableCollection<DailySalesGroup> GroupedSalesHistory { get; set; } = new();
+
     public MainViewModel()
     {
         LoadSettings();
@@ -156,10 +158,36 @@ public partial class MainViewModel : ObservableObject
     private void RefreshReports()
     {
         using var db = new AppDbContext();
-        var orders = db.Orders.Include(o => o.OrderItems).OrderByDescending(o => o.OrderDate).ToList();
-        SalesHistory.Clear(); 
-        foreach (var order in orders) SalesHistory.Add(order);
+
+        // 1. Fetch the raw orders and their items from the database
+        var orders = db.Orders
+            .Include(o => o.OrderItems)
+            .OrderByDescending(o => o.OrderDate)
+            .ToList();
+
+        // 2. Keep SalesHistory and TotalRevenue updated (used by your CSV Export and top banner)
+        SalesHistory.Clear();
+        foreach (var order in orders)
+        {
+            SalesHistory.Add(order);
+        }
         TotalRevenue = orders.Sum(o => o.TotalAmount);
+
+        // 3. Group the fetched orders by calendar day for the UI
+        var groups = orders
+            .GroupBy(order => order.OrderDate.Date)
+            .OrderByDescending(g => g.Key)
+            .Select(g => new DailySalesGroup
+            {
+                Date = g.Key,
+                Orders = g.OrderByDescending(o => o.OrderDate).ToList()
+            });
+
+        GroupedSalesHistory.Clear();
+        foreach (var group in groups)
+        {
+            GroupedSalesHistory.Add(group);
+        }
     }
 
     // --- SETTINGS TRIGGERS ---

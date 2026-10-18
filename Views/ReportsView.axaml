@@ -7,57 +7,87 @@
  x:Class="StoreBillingDesktop.Views.ReportsView">
 
     <DockPanel>
+        <!-- Top Bar -->
         <Grid DockPanel.Dock="Top" ColumnDefinitions="*, Auto" Margin="0,0,0,20">
             <TextBlock Grid.Column="0" Text="Sales Report Dashboard" FontSize="32" FontWeight="Black" Foreground="#111827"/>
             <Button Grid.Column="1" Content="📥 Export CSV" Command="{Binding ExportSalesToCSVCommand}" Background="#10B981" Foreground="White" FontWeight="Bold" Padding="20,12" CornerRadius="6" FontSize="16"/>
         </Grid>
         
-        <Border DockPanel.Dock="Top" Background="#8B5CF6" CornerRadius="12" Padding="30" Margin="0,0,0,30" BoxShadow="0 10 20 -5 #558B5CF6">
+        <!-- Summary Banner -->
+        <Border DockPanel.Dock="Top" Background="#8B5CF6" CornerRadius="12" Padding="25" Margin="0,0,0,25" BoxShadow="0 10 20 -5 #558B5CF6">
             <StackPanel>
-                <TextBlock Text="Total Revenue Generated" FontSize="18" FontWeight="SemiBold" Foreground="#DDD6FE"/>
-                <TextBlock Text="{Binding TotalRevenue, StringFormat='Rs. {0:N2}'}" FontSize="48" FontWeight="Black" Foreground="White"/>
+                <TextBlock Text="Total Revenue Generated" FontSize="16" FontWeight="SemiBold" Foreground="#DDD6FE"/>
+                <TextBlock Text="{Binding TotalRevenue, StringFormat='Rs. {0:N2}'}" FontSize="42" FontWeight="Black" Foreground="White"/>
             </StackPanel>
         </Border>
         
-        <TextBlock DockPanel.Dock="Top" Text="Recent Transactions" FontSize="20" FontWeight="Bold" Foreground="#4B5563" Margin="0,0,0,15"/>
-        
-        <ListBox ItemsSource="{Binding SalesHistory}" Background="Transparent" BorderThickness="0">
-            <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="models:Order">
-                    <Expander HorizontalAlignment="Stretch" Margin="0,0,0,10" CornerRadius="8" Background="#a2befc" Foreground="#111827" BorderBrush="#D1D5DB" BorderThickness="1">
-                        <Expander.Header>
-                            <Grid ColumnDefinitions="Auto, *, Auto" Margin="10,5">
-                                <TextBlock Grid.Column="0" Text="{Binding Id, StringFormat='Order #{0}'}" FontSize="18" FontWeight="Black" Foreground="#83a5ec" VerticalAlignment="Center" Width="120"/>
-                                
-                                <TextBlock Grid.Column="1" Text="{Binding OrderDate, StringFormat='{}{0:MMM dd, yyyy - hh:mm tt}'}" FontSize="16" FontWeight="Bold" Foreground="#e9eaeb" VerticalAlignment="Center"/>
-                                
-                                <TextBlock Grid.Column="2" Text="{Binding TotalAmount, StringFormat='Rs. {0:N2}'}" FontSize="20" FontWeight="Black" Foreground="#059669" VerticalAlignment="Center"/>
-                            </Grid>
-                        </Expander.Header>
-                        <Expander.Content>
-                            <Border Background="#F3F4F6" CornerRadius="6" Padding="20" BorderBrush="#E5E7EB" BorderThickness="1" Margin="0,10,0,0">
-                                <ItemsControl ItemsSource="{Binding OrderItems}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="models:OrderItem">
-                                            <Grid ColumnDefinitions="3*, 1*, 1*" Margin="0,6">
-                                                <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontSize="16" FontWeight="Bold" Foreground="#111827" TextWrapping="Wrap"/>
-                                                
-                                                <TextBlock Grid.Column="1" FontSize="16" FontWeight="SemiBold" Foreground="#4B5563" VerticalAlignment="Center">
-                                                    <Run Text="{Binding Quantity, StringFormat='{}{0} x '}" />
-                                                    <Run Text="{Binding UnitPrice, StringFormat='Rs. {0:N2}'}" />
-                                                </TextBlock>
-                                                
-                                                <TextBlock Grid.Column="2" Text="{Binding TotalPrice, StringFormat='Rs. {0:N2}'}" FontSize="16" FontWeight="Black" Foreground="#047857" HorizontalAlignment="Right" VerticalAlignment="Center"/>
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+        <!-- Scrollable Grouped Reports -->
+        <ScrollViewer>
+            <ItemsControl ItemsSource="{Binding GroupedSalesHistory}">
+                <ItemsControl.ItemTemplate>
+                    <!-- OUTER TEMPLATE: One per Day -->
+                    <DataTemplate x:DataType="models:DailySalesGroup">
+                        <StackPanel Margin="0,0,0,25">
+                            
+                            <!-- Day Header Bar -->
+                            <Border Background="#1F2937" CornerRadius="8" Padding="15,10" Margin="0,0,0,10">
+                                <Grid ColumnDefinitions="*, Auto, Auto">
+                                    <TextBlock Grid.Column="0" Text="{Binding DateDisplay}" FontSize="18" FontWeight="Black" Foreground="White" VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding OrderCount, StringFormat='{}{0} Orders'}" FontSize="14" FontWeight="SemiBold" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,20,0"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding DailyTotal, StringFormat='Daily Total: Rs. {0:N2}'}" FontSize="16" FontWeight="Bold" Foreground="#34D399" VerticalAlignment="Center"/>
+                                </Grid>
                             </Border>
-                        </Expander.Content>
-                    </Expander>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-    </DockPanel>
 
+                            <!-- INNER CONTROL: The Orders for that Day -->
+                            <ItemsControl ItemsSource="{Binding Orders}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="models:Order">
+                                        <Expander HorizontalAlignment="Stretch" Margin="0,0,0,8" CornerRadius="8" Background="White" BorderBrush="#E5E7EB" BorderThickness="1">
+                                            <Expander.Header>
+                                                <Grid ColumnDefinitions="120, *, Auto" Margin="10,5">
+                                                    <TextBlock Grid.Column="0" Text="{Binding Id, StringFormat='Order #{0}'}" FontSize="16" FontWeight="Black" Foreground="#2563EB" VerticalAlignment="Center"/>
+                                                    <!-- Since the date is in the group header, we only need the time here! -->
+                                                    <TextBlock Grid.Column="1" Text="{Binding OrderDate, StringFormat='{}{0:hh:mm tt}'}" FontSize="15" FontWeight="SemiBold" Foreground="#4B5563" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding TotalAmount, StringFormat='Rs. {0:N2}'}" FontSize="18" FontWeight="Black" Foreground="#059669" VerticalAlignment="Center"/>
+                                                </Grid>
+                                            </Expander.Header>
+                                            <Expander.Content>
+                                                <Border Background="#F9FAFB" CornerRadius="6" Padding="15" BorderBrush="#E5E7EB" BorderThickness="1">
+                                                    <StackPanel>
+                                                        <!-- Column Headers inside the expanded receipt -->
+                                                        <Grid ColumnDefinitions="3*, 1*, 1*" Margin="0,0,0,8">
+                                                            <TextBlock Grid.Column="0" Text="ITEM" FontSize="12" FontWeight="Bold" Foreground="#6B7280"/>
+                                                            <TextBlock Grid.Column="1" Text="QTY x UNIT" FontSize="12" FontWeight="Bold" Foreground="#6B7280"/>
+                                                            <TextBlock Grid.Column="2" Text="SUBTOTAL" FontSize="12" FontWeight="Bold" Foreground="#6B7280" HorizontalAlignment="Right"/>
+                                                        </Grid>
+                                                        <Separator Background="#E5E7EB" Margin="0,0,0,8"/>
+
+                                                        <ItemsControl ItemsSource="{Binding OrderItems}">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate x:DataType="models:OrderItem">
+                                                                    <Grid ColumnDefinitions="3*, 1*, 1*" Margin="0,4">
+                                                                        <TextBlock Grid.Column="0" Text="{Binding ProductName}" FontSize="15" FontWeight="SemiBold" Foreground="#111827" TextWrapping="Wrap"/>
+                                                                        <TextBlock Grid.Column="1" FontSize="14" Foreground="#4B5563" VerticalAlignment="Center">
+                                                                            <Run Text="{Binding Quantity, StringFormat='{}{0} x '}" />
+                                                                            <Run Text="{Binding UnitPrice, StringFormat='Rs. {0:N2}'}" />
+                                                                        </TextBlock>
+                                                                        <TextBlock Grid.Column="2" Text="{Binding TotalPrice, StringFormat='Rs. {0:N2}'}" FontSize="15" FontWeight="Bold" Foreground="#111827" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </Border>
+                                            </Expander.Content>
+                                        </Expander>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
 </UserControl>

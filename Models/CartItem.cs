@@ -5,7 +5,7 @@ namespace StoreBillingDesktop.Models;
 // We inherit from ObservableObject so the UI listens to changes
 public partial class CartItem : ObservableObject
 {
-    public Product Item { get; set; }
+    public Product Item { get; set; } = null!;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(TotalPrice))] // updates the total price text!
@@ -15,7 +15,7 @@ public partial class CartItem : ObservableObject
 
     public string DisplayUnit { get; set; } = "";
 
-    public CartItem() { }
+    public CartItem() {}
 
     public CartItem(Product item, decimal quantity, string displayUnit)
     {
