@@ -17,7 +17,22 @@ public partial class MainWindow : Window
         vm.PropertyChanged += ViewModel_PropertyChanged;
         AddHandler(KeyDownEvent, MainWindow_KeyDown, RoutingStrategies.Tunnel);
 
-        Opened += (_, _) => Dispatcher.UIThread.Post(() => LoginPinInput?.Focus());
+        Opened += (_, _) => FocusTextBox("LoginPinInput", selectAll: false);
+    }
+
+    private void FocusTextBox(string name, bool selectAll = true)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            var box = this.FindControl<TextBox>(name);
+            box?.Focus();
+            if (selectAll) box?.SelectAll();
+        });
+    }
+
+    private void FocusControl<T>(string name) where T : Control
+    {
+        Dispatcher.UIThread.Post(() => this.FindControl<T>(name)?.Focus());
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -29,11 +44,7 @@ public partial class MainWindow : Window
             case nameof(MainViewModel.IsQuantityPromptOpen):
                 if (vm.IsQuantityPromptOpen)
                 {
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        QuantityPromptInput?.Focus();
-                        QuantityPromptInput?.SelectAll();
-                    });
+                    FocusTextBox("QuantityPromptInput");
                 }
                 else
                 {
@@ -44,11 +55,7 @@ public partial class MainWindow : Window
             case nameof(MainViewModel.IsPaymentOpen):
                 if (vm.IsPaymentOpen)
                 {
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        PaymentTenderedInput?.Focus();
-                        PaymentTenderedInput?.SelectAll();
-                    });
+                    FocusTextBox("PaymentTenderedInput");
                 }
                 else if (!vm.IsReceiptOpen)
                 {
@@ -59,7 +66,7 @@ public partial class MainWindow : Window
             case nameof(MainViewModel.IsBatchSelectOpen):
                 if (vm.IsBatchSelectOpen)
                 {
-                    Dispatcher.UIThread.Post(() => BatchSelectList?.Focus());
+                    FocusControl<ListBox>("BatchSelectList");
                 }
                 else
                 {
@@ -76,11 +83,7 @@ public partial class MainWindow : Window
             case nameof(MainViewModel.IsFormOpen):
                 if (vm.IsFormOpen)
                 {
-                    Dispatcher.UIThread.Post(() =>
-                    {
-                        FormBarcodeInput?.Focus();
-                        FormBarcodeInput?.SelectAll();
-                    });
+                    FocusTextBox("FormBarcodeInput");
                 }
                 else
                 {
@@ -91,7 +94,7 @@ public partial class MainWindow : Window
             case nameof(MainViewModel.IsInventoryViewOpen):
                 if (vm.IsInventoryViewOpen && !vm.IsFormOpen)
                 {
-                    Dispatcher.UIThread.Post(() => InventoryViewControl?.FocusBarcode());
+                    Dispatcher.UIThread.Post(() => this.FindControl<Views.InventoryView>("InventoryViewControl")?.FocusBarcode());
                 }
                 break;
 
@@ -102,7 +105,7 @@ public partial class MainWindow : Window
                 }
                 else
                 {
-                    Dispatcher.UIThread.Post(() => LoginPinInput?.Focus());
+                    FocusTextBox("LoginPinInput", selectAll: false);
                 }
                 break;
         }
@@ -117,7 +120,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        Dispatcher.UIThread.Post(() => HomeViewControl?.FocusScanner());
+        Dispatcher.UIThread.Post(() => this.FindControl<Views.HomeView>("HomeViewControl")?.FocusScanner());
     }
 
     private void MainWindow_KeyDown(object? sender, KeyEventArgs e)
@@ -129,7 +132,7 @@ public partial class MainWindow : Window
             if (e.Key == Key.Escape)
             {
                 vm.LoginPin = "";
-                LoginPinInput?.Focus();
+                this.FindControl<TextBox>("LoginPinInput")?.Focus();
                 e.Handled = true;
             }
             return;
@@ -224,7 +227,7 @@ public partial class MainWindow : Window
             else if (ctrl && e.Key == Key.S)
             {
                 vm.SaveProduct();
-                FormBarcodeInput?.Focus();
+                this.FindControl<TextBox>("FormBarcodeInput")?.Focus();
                 e.Handled = true;
             }
             return;
@@ -241,7 +244,7 @@ public partial class MainWindow : Window
         {
             if (e.Key == Key.F1)
             {
-                InventoryViewControl?.FocusBarcode();
+                this.FindControl<Views.InventoryView>("InventoryViewControl")?.FocusBarcode();
                 e.Handled = true;
             }
             else if (e.Key == Key.F2 || (ctrl && e.Key == Key.U))
@@ -267,7 +270,7 @@ public partial class MainWindow : Window
             else if (ctrl && e.Key == Key.S)
             {
                 vm.SaveProduct();
-                InventoryViewControl?.FocusBarcode();
+                this.FindControl<Views.InventoryView>("InventoryViewControl")?.FocusBarcode();
                 e.Handled = true;
             }
             return;
@@ -285,7 +288,7 @@ public partial class MainWindow : Window
         // Home/Register shortcuts (safe with TextBox typing)
         if (e.Key == Key.F1)
         {
-            HomeViewControl?.FocusScanner();
+            this.FindControl<Views.HomeView>("HomeViewControl")?.FocusScanner();
             e.Handled = true;
         }
         else if (e.Key == Key.F2 || (ctrl && e.Key == Key.U))
@@ -325,7 +328,7 @@ public partial class MainWindow : Window
         }
         else if (ctrl && e.Key == Key.F)
         {
-            HomeViewControl?.FocusInventorySearch();
+            this.FindControl<Views.HomeView>("HomeViewControl")?.FocusInventorySearch();
             e.Handled = true;
         }
     }
@@ -372,12 +375,11 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrWhiteSpace(vm.NewName))
         {
-            FormNameInput?.Focus();
+            this.FindControl<TextBox>("FormNameInput")?.Focus();
         }
         else
         {
-            FormQuantityInput?.Focus();
-            FormQuantityInput?.SelectAll();
+            FocusTextBox("FormQuantityInput");
         }
         e.Handled = true;
     }
@@ -385,8 +387,7 @@ public partial class MainWindow : Window
     private void FormNameInput_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
-        FormQuantityInput?.Focus();
-        FormQuantityInput?.SelectAll();
+        FocusTextBox("FormQuantityInput");
         e.Handled = true;
     }
 
@@ -396,13 +397,12 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrWhiteSpace(vm.NewPrice))
         {
-            FormPriceInput?.Focus();
-            FormPriceInput?.SelectAll();
+            FocusTextBox("FormPriceInput");
         }
         else
         {
             vm.SaveProduct();
-            FormBarcodeInput?.Focus();
+            FocusTextBox("FormBarcodeInput");
         }
         e.Handled = true;
     }
@@ -411,7 +411,7 @@ public partial class MainWindow : Window
     {
         if (e.Key != Key.Enter || DataContext is not MainViewModel vm) return;
         vm.SaveProduct();
-        FormBarcodeInput?.Focus();
+        FocusTextBox("FormBarcodeInput");
         e.Handled = true;
     }
 

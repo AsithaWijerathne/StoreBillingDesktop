@@ -45,7 +45,19 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isDiscountEnabled = true;
     [ObservableProperty] private bool _isTaxEnabled = true;
     public string[] ThemeOptions { get; } = { "System Default", "Light", "Dark" };
-    [ObservableProperty] private string _selectedTheme = "System Default";
+    private string _selectedTheme = "System Default";
+    public string SelectedTheme
+    {
+        get => _selectedTheme;
+        set
+        {
+            if (SetProperty(ref _selectedTheme, value))
+            {
+                ApplyTheme(value);
+                SaveSettings();
+            }
+        }
+    }
 
     // --- BILLING / MATH ---
     [ObservableProperty] private string _scanResultMessage = "Ready for next scan...";
@@ -69,8 +81,19 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private Product? _promptProduct;
     [ObservableProperty] private string _promptInputQuantity = "1";
     [ObservableProperty] private string _promptSelectedUnit = "";
-    [ObservableProperty] private string _promptPreviewText = "";
-    [ObservableProperty] private CartItem? _selectedCartItem;
+    private string _promptPreviewText = "";
+    public string PromptPreviewText
+    {
+        get => _promptPreviewText;
+        set => SetProperty(ref _promptPreviewText, value);
+    }
+
+    private CartItem? _selectedCartItem;
+    public CartItem? SelectedCartItem
+    {
+        get => _selectedCartItem;
+        set => SetProperty(ref _selectedCartItem, value);
+    }
     public ObservableCollection<string> PromptAvailableUnits { get; } = new();
 
     // --- FORMS & POP-UPS ---
@@ -106,7 +129,12 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private string _inventoryNavColor = "Transparent";
 
     [ObservableProperty] private bool _isBatchSelectOpen = false;
-    [ObservableProperty] private Product? _selectedBatch;
+    private Product? _selectedBatch;
+    public Product? SelectedBatch
+    {
+        get => _selectedBatch;
+        set => SetProperty(ref _selectedBatch, value);
+    }
 
     public ObservableCollection<Product> MatchingBatches { get; set; } = new();
     [RelayCommand]
@@ -215,12 +243,6 @@ public partial class MainViewModel : ObservableObject
             "Dark" => ThemeVariant.Dark,
             _ => ThemeVariant.Default
         };
-    }
-
-    partial void OnSelectedThemeChanged(string value)
-    {
-        ApplyTheme(value);
-        SaveSettings();
     }
 
     private void SaveParkedBills() => File.WriteAllText("parked_bills.json", JsonSerializer.Serialize(SuspendedBills));

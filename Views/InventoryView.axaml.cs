@@ -13,8 +13,16 @@ public partial class InventoryView : UserControl
 
     public void FocusBarcode()
     {
-        InvBarcodeInput?.Focus();
-        InvBarcodeInput?.SelectAll();
+        var box = this.FindControl<TextBox>("InvBarcodeInput");
+        box?.Focus();
+        box?.SelectAll();
+    }
+
+    private void FocusBox(string name, bool selectAll = true)
+    {
+        var box = this.FindControl<TextBox>(name);
+        box?.Focus();
+        if (selectAll) box?.SelectAll();
     }
 
     private void InvBarcodeInput_KeyDown(object? sender, KeyEventArgs e)
@@ -23,12 +31,11 @@ public partial class InventoryView : UserControl
 
         if (string.IsNullOrWhiteSpace(vm.NewName))
         {
-            InvNameInput?.Focus();
+            FocusBox("InvNameInput", selectAll: false);
         }
         else
         {
-            InvQuantityInput?.Focus();
-            InvQuantityInput?.SelectAll();
+            FocusBox("InvQuantityInput");
         }
         e.Handled = true;
     }
@@ -36,8 +43,7 @@ public partial class InventoryView : UserControl
     private void InvNameInput_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter) return;
-        InvQuantityInput?.Focus();
-        InvQuantityInput?.SelectAll();
+        FocusBox("InvQuantityInput");
         e.Handled = true;
     }
 
@@ -47,13 +53,12 @@ public partial class InventoryView : UserControl
 
         if (string.IsNullOrWhiteSpace(vm.NewPrice))
         {
-            InvPriceInput?.Focus();
-            InvPriceInput?.SelectAll();
+            FocusBox("InvPriceInput");
         }
         else
         {
             vm.SaveProduct();
-            InvBarcodeInput?.Focus();
+            FocusBox("InvBarcodeInput", selectAll: false);
         }
         e.Handled = true;
     }
@@ -62,7 +67,7 @@ public partial class InventoryView : UserControl
     {
         if (e.Key != Key.Enter || DataContext is not MainViewModel vm) return;
         vm.SaveProduct();
-        InvBarcodeInput?.Focus();
+        FocusBox("InvBarcodeInput", selectAll: false);
         e.Handled = true;
     }
 }
