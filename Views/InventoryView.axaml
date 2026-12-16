@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StoreBillingDesktop.ViewModels"
+             xmlns:models="using:StoreBillingDesktop.Models"
+             x:DataType="vm:MainViewModel"
+             x:Class="StoreBillingDesktop.Views.InventoryView">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.expiring">
+            <Setter Property="Foreground" Value="#EF4444" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="400, *" Margin="10">
+        
+        <!-- LEFT PANEL: Add / Restock Product Form -->
+        <Border Grid.Column="0" Background="{DynamicResource CardBg}" CornerRadius="12" Padding="25" Margin="0,0,15,0" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" VerticalAlignment="Top">
+            <StackPanel Spacing="15">
+                <TextBlock Text="📦 Add / Restock Item" FontSize="22" FontWeight="Black" Foreground="{DynamicResource TextPrimary}"/>
+                <TextBlock Text="Scan a barcode. Existing items auto-fill; changing Price or Expiry creates a new batch automatically." FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Barcode" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                    <TextBox x:Name="InvBarcodeInput" Text="{Binding NewBarcode}" KeyDown="InvBarcodeInput_KeyDown" Watermark="Scan or type barcode..." CornerRadius="6" Padding="10" FontSize="15"/>
+                </StackPanel>
+
+                <StackPanel Spacing="5">
+                    <TextBlock Text="Product Name" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                    <TextBox x:Name="InvNameInput" Text="{Binding NewName}" KeyDown="InvNameInput_KeyDown" Watermark="e.g. Anchor Milk Powder 400g" CornerRadius="6" Padding="10" FontSize="15"/>
+                </StackPanel>
+
+                <Grid ColumnDefinitions="*, *">
+                    <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,6,0">
+                        <TextBlock Text="Incoming Qty (To Add)" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBox x:Name="InvQuantityInput" Text="{Binding NewQuantity}" KeyDown="InvQuantityInput_KeyDown" Watermark="e.g. 50" CornerRadius="6" Padding="10" FontSize="15"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="5" Margin="6,0,0,0">
+                        <Grid ColumnDefinitions="*, Auto">
+                            <TextBlock Grid.Column="0" Text="Base Unit" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                            <Button Grid.Column="1" Content="🔄 (F2)" Command="{Binding CycleInventoryUnitCommand}" Background="{DynamicResource AccentSoftBg}" Foreground="{DynamicResource AccentSoftText}" FontSize="10" FontWeight="Bold" Padding="6,2" CornerRadius="4"/>
+                        </Grid>
+                        <ComboBox ItemsSource="{Binding UnitTypes}" SelectedItem="{Binding NewBaseUnit}" HorizontalAlignment="Stretch" CornerRadius="6" Padding="10"/>
+                    </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="*, *">
+                    <StackPanel Grid.Column="0" Spacing="5" Margin="0,0,6,0">
+                        <TextBlock Text="Batch Unit Price (Rs)" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                        <TextBox x:Name="InvPriceInput" Text="{Binding NewPrice}" KeyDown="InvPriceInput_KeyDown" Watermark="0.00" CornerRadius="6" Padding="10" FontSize="15"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="5" Margin="6,0,0,0">
+                        <TextBlock Text="Expiry Date (Optional)" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
+                        <Grid ColumnDefinitions="*, Auto">
+                            <CalendarDatePicker Grid.Column="0" SelectedDate="{Binding NewExpirationDate}" Watermark="Not Set" HorizontalAlignment="Stretch" CornerRadius="6" Padding="8"/>
+                            <Button Grid.Column="1" Content="✕" Command="{Binding ClearExpirationDateCommand}" IsVisible="{Binding NewExpirationDate, Converter={x:Static ObjectConverters.IsNotNull}}" Background="{DynamicResource NeutralButtonBg}" Foreground="{DynamicResource NeutralButtonText}" FontWeight="Bold" Padding="8,6" Margin="4,0,0,0" CornerRadius="6" ToolTip.Tip="Clear expiration date (Not Set)"/>
+                        </Grid>
+                    </StackPanel>
+                </Grid>
+
+                <Grid ColumnDefinitions="*, Auto" Margin="0,10,0,0">
+                    <Button Grid.Column="0" Content="💾 Save / Restock Batch (Ctrl+S)" Command="{Binding SaveProductCommand}" Background="#10B981" Foreground="White" FontWeight="Bold" FontSize="14" CornerRadius="8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="12" Margin="0,0,8,0"/>
+                    <Button Grid.Column="1" Content="Clear" Command="{Binding ClearInventoryFormCommand}" Background="{DynamicResource NeutralButtonBg}" Foreground="{DynamicResource NeutralButtonText}" FontWeight="Bold" CornerRadius="8" Padding="15,12"/>
+                </Grid>
+
+                <TextBlock Text="{Binding ScanResultMessage}" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource AccentSoftText}" TextWrapping="Wrap"/>
+
+                <Border Background="{DynamicResource MutedSurfaceBg}" CornerRadius="8" Padding="10,6" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                    <TextBlock Text="F1: Barcode  •  F2 / Ctrl+U: Switch Unit  •  Alt+1/2/3: Unit/Kg/L  •  Enter: Next/Save  •  Ctrl+S: Save"
+                               FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap"/>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- RIGHT PANEL: All Active Batches & Stock List -->
+        <Border Grid.Column="1" Background="{DynamicResource CardBg}" CornerRadius="12" Padding="25" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Current Stock Batches" FontSize="22" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,15"/>
+
+                <!-- Table Column Headers -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource MutedSurfaceBg}" CornerRadius="6" Padding="12,8" Margin="0,0,0,10">
+                    <Grid ColumnDefinitions="130, 2*, 1*, 1*, 1*, Auto">
+                        <TextBlock Grid.Column="0" Text="BARCODE" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock Grid.Column="1" Text="PRODUCT NAME" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock Grid.Column="2" Text="BATCH PRICE" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock Grid.Column="3" Text="IN STOCK" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock Grid.Column="4" Text="EXPIRY" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}"/>
+                        <TextBlock Grid.Column="5" Text="ACTION" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Width="60"/>
+                    </Grid>
+                </Border>
+
+                <!-- Scrollable Batch Rows -->
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding InventoryList}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="models:Product">
+                                <Border BorderBrush="{DynamicResource DividerColor}" BorderThickness="0,0,0,1" Padding="12,10">
+                                    <Grid ColumnDefinitions="130, 2*, 1*, 1*, 1*, Auto">
+                                        <TextBlock Grid.Column="0" Text="{Binding Barcode}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Price, StringFormat='Rs. {0:N2}'}" FontWeight="Bold" Foreground="#059669" VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="3" VerticalAlignment="Center" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}">
+                                            <Run Text="{Binding StockQuantity}"/>
+                                            <Run Text="{Binding BaseUnit}"/>
+                                        </TextBlock>
+                                        <TextBlock Grid.Column="4" Text="{Binding ExpirationDate, StringFormat='{}{0:yyyy-MM-dd}', TargetNullValue='Not Set'}" Foreground="{DynamicResource TextMuted}" Classes.expiring="{Binding IsExpiringSoonOrExpired}" VerticalAlignment="Center"/>
+                                        <Button Grid.Column="5" x:CompileBindings="False" Content="🗑️" Command="{Binding $parent[UserControl].DataContext.DeleteBatchCommand}" CommandParameter="{Binding}" Background="#FEE2E2" Foreground="#DC2626" Padding="8,4" CornerRadius="6"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

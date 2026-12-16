@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:StoreBillingDesktop.ViewModels"
+             x:DataType="vm:MainViewModel"
+             x:Class="StoreBillingDesktop.Views.SettingsView">
+
+    <ScrollViewer>
+        <StackPanel Spacing="30" Margin="20">
+            <TextBlock Text="System Settings" FontSize="32" FontWeight="Black" Foreground="{DynamicResource TextPrimary}"/>
+            
+            <Border Background="{DynamicResource CardBg}" CornerRadius="12" Padding="30" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                <StackPanel Spacing="25">
+                    <TextBlock Text="Appearance" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,10"/>
+
+                    <Grid ColumnDefinitions="*, Auto">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="System Theme" FontSize="18" FontWeight="Black" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Choose Dark, Light, or follow your operating system's default theme." Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ComboBox Grid.Column="1" ItemsSource="{Binding ThemeOptions}" SelectedItem="{Binding SelectedTheme}" Width="180" CornerRadius="6" Padding="10" VerticalAlignment="Center"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource CardBg}" CornerRadius="12" Padding="30" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                <StackPanel Spacing="25">
+                    <TextBlock Text="Application Modules" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,10"/>
+                    
+                    <Grid ColumnDefinitions="*, Auto">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Customer Loyalty System" FontSize="18" FontWeight="Black" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Enable phone number lookup and points tracking at checkout." Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsLoyaltyEnabled}" OnContent="ON" OffContent="OFF"/>
+                    </Grid>
+                    
+                    <Border BorderBrush="{DynamicResource DividerColor}" BorderThickness="0,1,0,0"/>
+
+                    <Grid ColumnDefinitions="*, Auto">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Discount Module" FontSize="18" FontWeight="Black" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Allow cashiers to apply percentage discounts to the total bill." Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsDiscountEnabled}" OnContent="ON" OffContent="OFF"/>
+                    </Grid>
+
+                    <Border BorderBrush="{DynamicResource DividerColor}" BorderThickness="0,1,0,0"/>
+
+                    <Grid ColumnDefinitions="*, Auto">
+                        <StackPanel Grid.Column="0">
+                            <TextBlock Text="Tax / VAT Calculation" FontSize="18" FontWeight="Black" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Enable the tax calculation box on the checkout screen." Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsTaxEnabled}" OnContent="ON" OffContent="OFF"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Inside your SettingsView.axaml where your Database Management buttons live -->
+            <Border Background="{DynamicResource CardBg}" CornerRadius="12" Padding="25" Margin="0,0,0,20" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+                <StackPanel Spacing="15">
+                    <TextBlock Text="🗄️ Database Management" FontSize="20" FontWeight="Black" Foreground="{DynamicResource TextPrimary}"/>
+                    <TextBlock Text="Backup your store data, restore from a previous backup file, or factory-reset the database." FontSize="14" Foreground="{DynamicResource TextMuted}"/>
+
+                    <Grid ColumnDefinitions="*, *, *" Margin="0,10,0,0">
+                        <!-- 1. Backup Button -->
+                        <Button Grid.Column="0" 
+                                Content="💾 Backup Database" 
+                                Command="{Binding BackupDatabaseCommand}" 
+                                Background="#2563EB" Foreground="White" FontWeight="Bold" 
+                                Padding="15,12" CornerRadius="8" Margin="0,0,8,0"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+
+                        <!-- 2. Restore Button (Calls OnRestoreBackupClicked in SettingsView.axaml.cs) -->
+                        <Button Grid.Column="1" 
+                                Content="📂 Restore Backup..." 
+                                Click="OnRestoreBackupClicked" 
+                                Background="#059669" Foreground="White" FontWeight="Bold" 
+                                Padding="15,12" CornerRadius="8" Margin="4,0,4,0"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+
+                        <!-- 3. Clear Database Button (Opens Confirmation Prompt) -->
+                        <Button Grid.Column="2" 
+                                Content="🗑️ Clear Database" 
+                                Command="{Binding OpenClearDbPromptCommand}" 
+                                Background="#DC2626" Foreground="White" FontWeight="Bold" 
+                                Padding="15,12" CornerRadius="8" Margin="8,0,0,0"
+                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"/>
+                    </Grid>
+
+                    <!-- Inline Confirmation Banner (Only shows when "Clear Database" is clicked) -->
+                    <Border IsVisible="{Binding IsConfirmClearDBOpen}" 
+                            Background="{DynamicResource DangerSoftBg}" BorderBrush="{DynamicResource DangerSoftBorder}" BorderThickness="1" 
+                            CornerRadius="8" Padding="15" Margin="0,10,0,0">
+                        <Grid ColumnDefinitions="*, Auto, Auto">
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <TextBlock Text="⚠️ Are you sure you want to wipe ALL data?" FontWeight="Black" Foreground="{DynamicResource DangerSoftText}" FontSize="15"/>
+                                <TextBlock Text="This will permanently delete all products, sales reports, and parked bills." Foreground="{DynamicResource DangerSoftSubText}" FontSize="13"/>
+                            </StackPanel>
+                            
+                            <Button Grid.Column="1" Content="Yes, Wipe Everything" 
+                                    Command="{Binding ConfirmClearDatabaseCommand}" 
+                                    Background="#DC2626" Foreground="White" FontWeight="Bold" 
+                                    Padding="15,10" CornerRadius="6" Margin="10,0,8,0"/>
+                            
+                            <Button Grid.Column="2" Content="Cancel" 
+                                    Command="{Binding CancelClearDbPromptCommand}" 
+                                    Background="{DynamicResource NeutralButtonBg}" Foreground="{DynamicResource NeutralButtonText}" FontWeight="Bold" 
+                                    Padding="15,10" CornerRadius="6"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Displays the status message (e.g., "✅ Database backed up..." or "✅ Database restored...") -->
+                    <TextBlock Text="{Binding ScanResultMessage}" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentSoftText}" Margin="0,5,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <Border Background="{DynamicResource DangerSoftBg}" CornerRadius="12" Padding="30" BorderBrush="{DynamicResource DangerSoftBorder}" BorderThickness="1">
+                <Grid ColumnDefinitions="*, Auto">
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="System Power" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource DangerSoftText}"/>
+                        <TextBlock Text="Shut down the POS terminal software. Only do this at the end of the day." Foreground="{DynamicResource DangerSoftSubText}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="⏻ Exit Application" Command="{Binding ExitApplicationCommand}" Background="#DC2626" Foreground="White" FontSize="18" FontWeight="Black" Padding="30,15" CornerRadius="8" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

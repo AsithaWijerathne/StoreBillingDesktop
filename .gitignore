@@ -13,6 +13,10 @@
 *.userosscache
 *.sln.docstates
 
+# Suspended and parked bills
+*suspended*.json
+*parked*.json
+
 # User-specific files (MonoDevelop/Xamarin Studio)
 *.userprefs
 
