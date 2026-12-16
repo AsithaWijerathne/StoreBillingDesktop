@@ -1,5 +1,10 @@
+using Avalonia;
+using Avalonia.Styling;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Microsoft.Data.Sqlite;
+using static Microsoft.Data.Sqlite.SqliteConnection;
+using System.Collections;
 using System;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -39,6 +44,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _isLoyaltyEnabled = true;
     [ObservableProperty] private bool _isDiscountEnabled = true;
     [ObservableProperty] private bool _isTaxEnabled = true;
+    public string[] ThemeOptions { get; } = { "System Default", "Light", "Dark" };
+    [ObservableProperty] private string _selectedTheme = "System Default";
 
     // --- BILLING / MATH ---
     [ObservableProperty] private string _scanResultMessage = "Ready for next scan...";
@@ -62,6 +69,8 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private Product? _promptProduct;
     [ObservableProperty] private string _promptInputQuantity = "1";
     [ObservableProperty] private string _promptSelectedUnit = "";
+    [ObservableProperty] private string _promptPreviewText = "";
+    [ObservableProperty] private CartItem? _selectedCartItem;
     public ObservableCollection<string> PromptAvailableUnits { get; } = new();
 
     // --- FORMS & POP-UPS ---
@@ -88,6 +97,60 @@ public partial class MainViewModel : ObservableObject
     [ObservableProperty] private bool _hasAlerts = false;
     [ObservableProperty] private string _alertButtonColor = "#9CA3AF";
 
+    [ObservableProperty] private string _reportSearchOrderId = string.Empty;
+    [ObservableProperty] private DateTime? _reportFilterDate = null;
+
+    [ObservableProperty] private bool _isConfirmClearDBOpen = false;
+
+    [ObservableProperty] private bool _isInventoryViewOpen = false;
+    [ObservableProperty] private string _inventoryNavColor = "Transparent";
+
+    [ObservableProperty] private bool _isBatchSelectOpen = false;
+    [ObservableProperty] private Product? _selectedBatch;
+
+    public ObservableCollection<Product> MatchingBatches { get; set; } = new();
+    [RelayCommand]
+    public void SelectBatchForCart(Product? selectedBatch)
+    {
+        if (selectedBatch == null) return;
+        IsBatchSelectOpen = false;
+
+        // Pass the chosen batch directly into your existing cart/quantity logic!
+        // (Replace ProcessSelectedProduct with your existing method or quantity prompt logic)
+        ProcessSelectedProduct(selectedBatch);
+    }
+
+    public void MoveBatchSelection(int delta)
+    {
+        if (MatchingBatches.Count == 0) return;
+        int currentIndex = SelectedBatch != null ? MatchingBatches.IndexOf(SelectedBatch) : -1;
+        int nextIndex = currentIndex < 0
+            ? 0
+            : (currentIndex + delta + MatchingBatches.Count) % MatchingBatches.Count;
+        SelectedBatch = MatchingBatches[nextIndex];
+    }
+
+    public void ConfirmSelectedBatch()
+    {
+        if (SelectedBatch != null)
+        {
+            SelectBatchForCart(SelectedBatch);
+        }
+    }
+
+    [RelayCommand]
+    public void CancelBatchSelect() => IsBatchSelectOpen = false;
+
+    partial void OnReportSearchOrderIdChanged(string value) => ApplyReportFilters();
+    partial void OnReportFilterDateChanged(DateTime? value) => ApplyReportFilters();
+
+    [RelayCommand]
+    private void ClearReportFilters()
+    {
+        ReportSearchOrderId = string.Empty;
+        ReportFilterDate = null;
+    }
+
     public ObservableCollection<DailySalesGroup> GroupedSalesHistory { get; set; } = new();
 
     public MainViewModel()
@@ -97,31 +160,67 @@ public partial class MainViewModel : ObservableObject
         RefreshInventory();
     }
     
+    private sealed class AppSettings
+    {
+        public bool Loyalty { get; set; } = true;
+        public bool Discount { get; set; } = true;
+        public bool Tax { get; set; } = true;
+        public string Theme { get; set; } = "System Default";
+    }
+
     // --- PERSISTENCE & DATA SAVING ---
     private void LoadSettings()
     {
         if (File.Exists("settings.json"))
         {
-            try {
+            try
+            {
                 var json = File.ReadAllText("settings.json");
-                var settings = JsonSerializer.Deserialize<Dictionary<string, bool>>(json);
-                if (settings != null) {
-                    if (settings.ContainsKey("Loyalty")) IsLoyaltyEnabled = settings["Loyalty"];
-                    if (settings.ContainsKey("Discount")) IsDiscountEnabled = settings["Discount"];
-                    if (settings.ContainsKey("Tax")) IsTaxEnabled = settings["Tax"];
+                var settings = JsonSerializer.Deserialize<AppSettings>(json);
+                if (settings != null)
+                {
+                    IsLoyaltyEnabled = settings.Loyalty;
+                    IsDiscountEnabled = settings.Discount;
+                    IsTaxEnabled = settings.Tax;
+                    if (ThemeOptions.Contains(settings.Theme))
+                    {
+                        SelectedTheme = settings.Theme;
+                    }
                 }
-            } catch { } // If file is corrupted, it just uses the defaults
+            }
+            catch { } // If file is corrupted, it just uses the defaults
         }
+
+        ApplyTheme(SelectedTheme);
     }
 
     private void SaveSettings()
     {
-        var settings = new Dictionary<string, bool> {
-            { "Loyalty", IsLoyaltyEnabled },
-            { "Discount", IsDiscountEnabled },
-            { "Tax", IsTaxEnabled }
+        var settings = new AppSettings
+        {
+            Loyalty = IsLoyaltyEnabled,
+            Discount = IsDiscountEnabled,
+            Tax = IsTaxEnabled,
+            Theme = SelectedTheme
         };
         File.WriteAllText("settings.json", JsonSerializer.Serialize(settings));
+    }
+
+    private static void ApplyTheme(string themeName)
+    {
+        if (Application.Current == null) return;
+        Application.Current.RequestedThemeVariant = themeName switch
+        {
+            "Light" => ThemeVariant.Light,
+            "Dark" => ThemeVariant.Dark,
+            _ => ThemeVariant.Default
+        };
+    }
+
+    partial void OnSelectedThemeChanged(string value)
+    {
+        ApplyTheme(value);
+        SaveSettings();
     }
 
     private void SaveParkedBills() => File.WriteAllText("parked_bills.json", JsonSerializer.Serialize(SuspendedBills));
@@ -138,21 +237,44 @@ public partial class MainViewModel : ObservableObject
         }
     }
 
-    // --- NEW: SIDEBAR NAVIGATION LOGIC ---
     [RelayCommand]
     public void Navigate(string viewName)
     {
         IsHomeViewOpen = viewName == "Home";
+        IsInventoryViewOpen = viewName == "Inventory";
         IsReportsViewOpen = viewName == "Reports";
         IsSettingsViewOpen = viewName == "Settings";
 
-        // NEW: Update the button background colors dynamically!
+        // Update the button background colors dynamically!
         HomeNavColor = IsHomeViewOpen ? "#374151" : "Transparent";
+        InventoryNavColor = IsInventoryViewOpen ? "#374151" : "Transparent";
         ReportsNavColor = IsReportsViewOpen ? "#374151" : "Transparent";
         SettingsNavColor = IsSettingsViewOpen ? "#374151" : "Transparent";
 
-        // Auto-refresh reports if they click the Reports tab
+        // Auto-refresh data when switching tabs
         if (viewName == "Reports") RefreshReports();
+        if (viewName == "Inventory") RefreshInventory();
+    }
+
+    //AUTOFILL WHEN SCANNING A BARCODE
+    partial void OnNewBarcodeChanged(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return;
+
+        using var db = new AppDbContext();
+        // find the most recent added batch
+        var existingProduct = db.Products
+        .Where(p => p.Barcode == value.Trim())
+        .OrderByDescending(p => p.Id)
+        .FirstOrDefault();
+
+        if (existingProduct != null)
+        {
+            NewName = existingProduct.Name;
+            NewPrice = existingProduct.Price.ToString("0.00");
+            NewBaseUnit = existingProduct.BaseUnit;
+            ScanResultMessage = $"✨ Loaded {existingProduct.Name} ({existingProduct.BaseUnit}). Enter qty or adjust price/expiry.";
+        }
     }
 
     private void RefreshReports()
@@ -171,10 +293,51 @@ public partial class MainViewModel : ObservableObject
         {
             SalesHistory.Add(order);
         }
+
+        ApplyReportFilters();
         TotalRevenue = orders.Sum(o => o.TotalAmount);
 
         // 3. Group the fetched orders by calendar day for the UI
         var groups = orders
+            .GroupBy(order => order.OrderDate.Date)
+            .OrderByDescending(g => g.Key)
+            .Select(g => new DailySalesGroup
+            {
+                Date = g.Key,
+                Orders = g.OrderByDescending(o => o.OrderDate).ToList()
+            });
+
+        GroupedSalesHistory.Clear();
+        foreach (var group in groups)
+        {
+            GroupedSalesHistory.Add(group);
+        }
+
+    }
+    
+    private void ApplyReportFilters()
+    {
+        IEnumerable<Order> filtered = SalesHistory;
+        // filter 1. search by bill ID
+        if (!string.IsNullOrWhiteSpace(ReportSearchOrderId))
+        {
+            var cleanSearch = ReportSearchOrderId.Trim().Replace("#", "");
+            filtered = filtered.Where(o => o.Id.ToString().Contains(cleanSearch));
+        }
+
+        // filter 2. filter by date
+        if (ReportFilterDate.HasValue)
+        {
+            filtered = filtered.Where(o => o.OrderDate.Date == ReportFilterDate.Value.Date);
+        }
+
+        var filteredList = filtered.ToList();
+
+        // update banner to show the revenue of the filtered list
+        TotalRevenue = filteredList.Sum(o => o.TotalAmount);
+
+        // Group the filtered List by date for the UI
+        var groups = filteredList
             .GroupBy(order => order.OrderDate.Date)
             .OrderByDescending(g => g.Key)
             .Select(g => new DailySalesGroup
@@ -234,11 +397,55 @@ public partial class MainViewModel : ObservableObject
             string desktopPath = Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
             string backupFolder = Path.Combine(desktopPath, "POS_Backups");
             if (!Directory.Exists(backupFolder)) Directory.CreateDirectory(backupFolder);
+
             string destinationPath = Path.Combine(backupFolder, $"Database_Backup_{DateTime.Now:yyyy-MMM-dd_HH-mm-ss}.db");
-            File.Copy("store_billing.db", destinationPath, true);
-            ScanResultMessage = $"✅ Database backed up to Desktop/POS_Backups!";
+
+            // If a file with the exact same second timestamp exists, delete it first 
+            // because VACUUM INTO requires the target file to not exist yet.
+            if (File.Exists(destinationPath)) File.Delete(destinationPath);
+
+            using (var db = new AppDbContext())
+            {
+                // Escape single quotes in the Windows path (e.g., C:\Users\Asitha's PC\...)
+                string safePath = destinationPath.Replace("'", "''");
+
+                // Safely merges store_billing.db and store_billing.db-wal into a clean standalone file
+                db.Database.ExecuteSqlRaw($"VACUUM INTO '{safePath}';");
+            }
+
+            ScanResultMessage = "✅ Database backed up to Desktop/POS_Backups!";
         }
-        catch (Exception ex) { ScanResultMessage = $"❌ Backup failed: {ex.Message}"; }
+        catch (Exception ex)
+        {
+            ScanResultMessage = $"❌ Backup failed: {ex.Message}";
+        }
+    }
+    
+    public void RestoreDatabase(string backupFilePath)
+    {
+        try
+        {
+            // 1. Release all active SQLite file locks held by .NET
+            SqliteConnection.ClearAllPools();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
+            // 2. Delete the leftover WAL/SHM logs so they don't corrupt the restored file
+            if (File.Exists("store_billing.db-wal")) File.Delete("store_billing.db-wal");
+            if (File.Exists("store_billing.db-shm")) File.Delete("store_billing.db-shm");
+
+            // 3. Overwrite the database with the backup
+            File.Copy(backupFilePath, "store_billing.db", overwrite: true);
+
+            // 4. Reload the UI data
+            RefreshInventory();
+            RefreshReports();
+            ScanResultMessage = "✅ Database restored successfully!";
+        }
+        catch (Exception ex)
+        {
+            ScanResultMessage = $"❌ Restore failed: {ex.Message}";
+        }
     }
 
     [RelayCommand]
@@ -292,27 +499,121 @@ public partial class MainViewModel : ObservableObject
     public void ProcessBarcode(string barcode)
     {
         using var db = new AppDbContext();
-        var product = db.Products.FirstOrDefault(p => p.Barcode == barcode);
+        var activeBatches = db.Products
+            .Where(p => p.Barcode == barcode && p.StockQuantity > 0)
+            .OrderBy(p => p.Price)
+            .ThenBy(p => p.ExpirationDate)
+            .ToList();
 
-        if (product == null)
+        if (activeBatches.Count == 0)
         {
-            ScanResultMessage = $"❌ Not found: {barcode}";
-            return;
+            ScanResultMessage = $"❌ Not found or out of stock: {barcode}";
         }
+        else if (activeBatches.Count == 1)
+        {
+            ProcessSelectedProduct(activeBatches[0]);
+        }
+        else
+        {
+            MatchingBatches.Clear();
+            foreach (var batch in activeBatches) MatchingBatches.Add(batch);
+            SelectedBatch = MatchingBatches.FirstOrDefault();
+            IsBatchSelectOpen = true;
+        }
+    }
 
-        // Set up the prompt data
+    public void ProcessSelectedProduct(Product product)
+    {
         PromptProduct = product;
         PromptInputQuantity = "1";
 
-        // Adapt the dropdown based on the product's Base Unit
         PromptAvailableUnits.Clear();
         if (product.BaseUnit == "Kg") { PromptAvailableUnits.Add("Kg"); PromptAvailableUnits.Add("g"); }
         else if (product.BaseUnit == "L") { PromptAvailableUnits.Add("L"); PromptAvailableUnits.Add("ml"); }
         else { PromptAvailableUnits.Add("Unit"); }
 
-        PromptSelectedUnit = PromptAvailableUnits.First(); // Select the first one by default
+        PromptSelectedUnit = PromptAvailableUnits.First();
+        UpdatePromptPreview();
+        IsQuantityPromptOpen = true;
+    }
 
-        IsQuantityPromptOpen = true; // Show the overlay!
+    partial void OnPromptInputQuantityChanged(string value) => UpdatePromptPreview();
+    partial void OnPromptSelectedUnitChanged(string value) => UpdatePromptPreview();
+
+    private void UpdatePromptPreview()
+    {
+        if (PromptProduct == null)
+        {
+            PromptPreviewText = "";
+            return;
+        }
+
+        if (!decimal.TryParse(PromptInputQuantity, out decimal inputQty) || inputQty <= 0)
+        {
+            PromptPreviewText = "Enter a valid quantity > 0";
+            return;
+        }
+
+        decimal baseQty = (PromptSelectedUnit == "g" || PromptSelectedUnit == "ml")
+            ? inputQty / 1000m
+            : inputQty;
+        decimal lineTotal = PromptProduct.Price * baseQty;
+
+        PromptPreviewText = PromptSelectedUnit != PromptProduct.BaseUnit
+            ? $"= {baseQty:0.###} {PromptProduct.BaseUnit}  •  Line Total: Rs. {lineTotal:N2}"
+            : $"Line Total: Rs. {lineTotal:N2}  •  In Stock: {PromptProduct.StockQuantity:0.###} {PromptProduct.BaseUnit}";
+    }
+
+    [RelayCommand]
+    public void CycleUnit()
+    {
+        if (IsQuantityPromptOpen)
+        {
+            if (PromptAvailableUnits.Count <= 1) return;
+            int idx = PromptAvailableUnits.IndexOf(PromptSelectedUnit);
+            PromptSelectedUnit = PromptAvailableUnits[(idx + 1) % PromptAvailableUnits.Count];
+            return;
+        }
+
+        var target = SelectedCartItem ?? CurrentBill.LastOrDefault();
+        if (target == null) return;
+
+        if (target.TryToggleUnit())
+        {
+            SelectedCartItem = target;
+            ScanResultMessage = $"🔄 {target.Item.Name}: switched display unit to {target.DisplayUnit}";
+        }
+        else
+        {
+            ScanResultMessage = $"ℹ️ {target.Item.Name} only uses '{target.Item.BaseUnit}'.";
+        }
+    }
+
+    public void SelectUnitIndex(int index)
+    {
+        if (IsQuantityPromptOpen)
+        {
+            if (index >= 0 && index < PromptAvailableUnits.Count)
+            {
+                PromptSelectedUnit = PromptAvailableUnits[index];
+            }
+            return;
+        }
+
+        var target = SelectedCartItem ?? CurrentBill.LastOrDefault();
+        if (target == null) return;
+
+        string? desiredUnit = index switch
+        {
+            0 => target.Item.BaseUnit,
+            1 => target.Item.BaseUnit == "Kg" ? "g" : target.Item.BaseUnit == "L" ? "ml" : null,
+            _ => null
+        };
+
+        if (desiredUnit == null) return;
+        target.RefreshDisplayUnit(desiredUnit);
+        SelectedCartItem = target;
+        ScanResultMessage = $"🔄 {target.Item.Name}: display unit set to {target.DisplayUnit}";
     }
     
     [RelayCommand]
@@ -335,25 +636,25 @@ public partial class MainViewModel : ObservableObject
             // Deduct stock from DB
             dbProduct.StockQuantity -= actualBaseQuantity; 
             db.SaveChanges();
-            
-            // Format the display string (e.g., "500 g" or "2 Kg")
-            string displayLabel = $"{inputQty} {PromptSelectedUnit}";
 
-            // Check if item is already in cart
-            var existing = CurrentBill.FirstOrDefault(c => c.Item.Barcode == PromptProduct.Barcode);
+            // Check if this exact product batch is already in cart
+            var existing = CurrentBill.FirstOrDefault(c => c.Item.Id == PromptProduct.Id);
             if (existing != null) 
             {
-                // Note: We standardize the cart to base units behind the scenes to keep math simple
-                existing.Quantity += actualBaseQuantity; 
-                existing.DisplayUnit = $"{existing.Quantity} {dbProduct.BaseUnit}"; 
+                existing.Quantity += actualBaseQuantity;
+                existing.RefreshDisplayUnit(PromptSelectedUnit);
+                SelectedCartItem = existing;
             } 
             else 
             {
-                CurrentBill.Add(new CartItem(dbProduct, actualBaseQuantity, displayLabel));
+                var newItem = new CartItem(dbProduct, actualBaseQuantity, "", PromptSelectedUnit);
+                newItem.RefreshDisplayUnit(PromptSelectedUnit);
+                CurrentBill.Add(newItem);
+                SelectedCartItem = newItem;
             }
 
             RecalculateTotal(); 
-            ScanResultMessage = $"✅ Added: {displayLabel} {dbProduct.Name}"; 
+            ScanResultMessage = $"✅ Added: {SelectedCartItem.DisplayUnit} {dbProduct.Name}"; 
             RefreshInventory(); 
             IsQuantityPromptOpen = false;
         }
@@ -380,9 +681,13 @@ public partial class MainViewModel : ObservableObject
     [RelayCommand]
     public void RemoveFromCart(CartItem cartItem)
     {
-        using var db = new AppDbContext(); var product = db.Products.FirstOrDefault(p => p.Barcode == cartItem.Item.Barcode);
+        using var db = new AppDbContext();
+        var product = db.Products.Find(cartItem.Item.Id)
+            ?? db.Products.FirstOrDefault(p => p.Barcode == cartItem.Item.Barcode);
         if (product != null) { product.StockQuantity += cartItem.Quantity; db.SaveChanges(); }
-        CurrentBill.Remove(cartItem); RecalculateTotal(); RefreshInventory();
+        CurrentBill.Remove(cartItem);
+        if (SelectedCartItem == cartItem) SelectedCartItem = CurrentBill.LastOrDefault();
+        RecalculateTotal(); RefreshInventory();
     }
 
     [RelayCommand]
@@ -391,7 +696,7 @@ public partial class MainViewModel : ObservableObject
         if (!CurrentBill.Any()) return;
         var suspended = new SuspendedCart { TotalAmount = BillTotal };
         foreach (var item in CurrentBill) suspended.Items.Add(item);
-        SuspendedBills.Add(suspended); CurrentBill.Clear(); RecalculateTotal(); DiscountPercentage = 0; TaxPercentage = 0;
+        SuspendedBills.Add(suspended); CurrentBill.Clear(); SelectedCartItem = null; RecalculateTotal(); DiscountPercentage = 0; TaxPercentage = 0;
         ScanResultMessage = $"⏸️ Bill parked (ID: {suspended.Id}).";
 
         SaveParkedBills();
@@ -403,6 +708,7 @@ public partial class MainViewModel : ObservableObject
     {
         if (CurrentBill.Any()) { ScanResultMessage = "⚠️ Finish current bill first!"; IsSuspendedBillsOpen = false; return; }
         foreach (var item in cart.Items) CurrentBill.Add(item);
+        SelectedCartItem = CurrentBill.LastOrDefault();
         SuspendedBills.Remove(cart); RecalculateTotal(); IsSuspendedBillsOpen = false; ScanResultMessage = $"▶️ Resumed Bill {cart.Id}";
 
         SaveParkedBills();
@@ -411,7 +717,12 @@ public partial class MainViewModel : ObservableObject
     public void DeleteSuspendedBill(SuspendedCart cart)
     {
         using var db = new AppDbContext();
-        foreach (var cartItem in cart.Items) { var product = db.Products.FirstOrDefault(p => p.Barcode == cartItem.Item.Barcode); if (product != null) product.StockQuantity += cartItem.Quantity; }
+        foreach (var cartItem in cart.Items)
+        {
+            var product = db.Products.Find(cartItem.Item.Id)
+                ?? db.Products.FirstOrDefault(p => p.Barcode == cartItem.Item.Barcode);
+            if (product != null) product.StockQuantity += cartItem.Quantity;
+        }
         db.SaveChanges(); SuspendedBills.Remove(cart); RefreshInventory();
 
         SaveParkedBills();
@@ -443,8 +754,22 @@ public partial class MainViewModel : ObservableObject
         using var db = new AppDbContext();
         var newOrder = new Order { OrderDate = DateTime.Now, SubTotal = SubTotal, DiscountAmount = DiscountAmount, TaxAmount = TaxAmount, TotalAmount = BillTotal };
         var sb = new StringBuilder();
-        sb.AppendLine("       ASITHA'S SUPERMARKET       \n           Sri Lanka              \n----------------------------------\n$" + $"Date: {newOrder.OrderDate:yyyy-MM-dd hh:mm tt}\n----------------------------------");
-        foreach (var cartItem in CurrentBill) { newOrder.OrderItems.Add(new OrderItem { ProductBarcode = cartItem.Item.Barcode, ProductName = cartItem.Item.Name, Quantity = cartItem.Quantity, UnitPrice = cartItem.Item.Price, TotalPrice = cartItem.TotalPrice }); sb.AppendLine(cartItem.Item.Name); sb.AppendLine($"  {cartItem.Quantity} x {cartItem.Item.Price:N2}".PadRight(22) + $"Rs. {cartItem.TotalPrice:N2}"); }
+        sb.AppendLine("==================================\n    ◈  S U B C O U N T E R  ◈     \n            Sri Lanka             \n==================================\n" + $"Date: {newOrder.OrderDate:yyyy-MM-dd hh:mm tt}\n----------------------------------");
+        foreach (var cartItem in CurrentBill)
+        {
+            newOrder.OrderItems.Add(new OrderItem
+            {
+                ProductBarcode = cartItem.Item.Barcode,
+                ProductName = cartItem.Item.Name,
+                Quantity = cartItem.Quantity,
+                UnitPrice = cartItem.Item.Price,
+                TotalPrice = cartItem.TotalPrice,
+                Unit = cartItem.Item.BaseUnit
+            });
+            sb.AppendLine(cartItem.Item.Name);
+            string qtyLabel = $"{cartItem.Quantity:0.###} {cartItem.Item.BaseUnit}";
+            sb.AppendLine($"  {qtyLabel} x {cartItem.Item.Price:N2}".PadRight(22) + $"Rs. {cartItem.TotalPrice:N2}");
+        }
         db.Orders.Add(newOrder); 
         int points = 0; if (IsLoyaltyEnabled && _currentCustomer != null) { points = (int)(BillTotal / 100m); var dbC = db.Customers.Find(_currentCustomer.Id); if (dbC != null) dbC.LoyaltyPoints += points; }
         db.SaveChanges();
@@ -454,7 +779,32 @@ public partial class MainViewModel : ObservableObject
         sb.AppendLine("----------------------------------"); sb.AppendLine($"GRAND TOTAL:".PadRight(22) + $"Rs. {BillTotal:N2}"); sb.AppendLine($"CASH TENDERED:".PadRight(22) + $"Rs. {tendered:N2}"); sb.AppendLine($"CHANGE DUE:".PadRight(22) + $"Rs. {ChangeDue:N2}"); sb.AppendLine("----------------------------------"); 
         if (IsLoyaltyEnabled && _currentCustomer != null) { sb.AppendLine($"Loyalty Member: {_currentCustomer.PhoneNumber}\nPoints Earned: {points}\nTotal Points: {_currentCustomer.LoyaltyPoints + points}\n----------------------------------"); }
         sb.AppendLine("     Thank you for shopping!      ");
-        ReceiptText = sb.ToString(); IsPaymentOpen = false; IsReceiptOpen = true; CurrentBill.Clear(); RecalculateTotal(); ScanResultMessage = "✅ Sale Complete."; RefreshInventory(); DiscountPercentage = 0; TaxPercentage = 0;
+        ReceiptText = sb.ToString();
+        IsPaymentOpen = false;
+        IsReceiptOpen = true;
+        CurrentBill.Clear();
+        SelectedCartItem = null;
+        _currentCustomer = null;
+        CustomerPhone = "";
+        CustomerDetails = IsLoyaltyEnabled ? "No customer selected." : "System disabled.";
+        DiscountPercentage = 0;
+        TaxPercentage = 0;
+        RecalculateTotal();
+        ScanResultMessage = "✅ Sale Complete.";
+        RefreshInventory();
+    }
+
+    public bool CloseTopModal()
+    {
+        if (IsBatchSelectOpen) { IsBatchSelectOpen = false; return true; }
+        if (IsQuantityPromptOpen) { IsQuantityPromptOpen = false; return true; }
+        if (IsReceiptOpen) { CloseReceipt(); return true; }
+        if (IsPaymentOpen) { IsPaymentOpen = false; return true; }
+        if (IsSuspendedBillsOpen) { IsSuspendedBillsOpen = false; return true; }
+        if (IsAlertsOpen) { IsAlertsOpen = false; return true; }
+        if (IsFormOpen) { CloseForm(); return true; }
+        if (IsConfirmClearDBOpen) { IsConfirmClearDBOpen = false; return true; }
+        return false;
     }
 
     [RelayCommand] public void CloseReceipt() { IsReceiptOpen = false; ReceiptText = ""; }
@@ -468,21 +818,109 @@ public partial class MainViewModel : ObservableObject
         NewBaseUnit = product.BaseUnit; 
         IsFormOpen = true; 
     }
-    [RelayCommand] 
-    public void SaveProduct() { 
-        if (string.IsNullOrWhiteSpace(NewBarcode) || string.IsNullOrWhiteSpace(NewName) || !decimal.TryParse(NewPrice, out decimal price) || !decimal.TryParse(NewQuantity, out decimal quantity)) return; 
-        using var db = new AppDbContext(); var existing = db.Products.FirstOrDefault(p => p.Barcode == NewBarcode); 
-        if (existing != null) { 
-            existing.Name = NewName; existing.Price = price; existing.StockQuantity = quantity; 
-            existing.ExpirationDate = NewExpirationDate; existing.BaseUnit = NewBaseUnit; // <-- ADD THIS
-        } else db.Products.Add(new Product { 
-            Barcode = NewBarcode, Name = NewName, Price = price, StockQuantity = quantity, 
-            ExpirationDate = NewExpirationDate, BaseUnit = NewBaseUnit // <-- ADD THIS
-        }); 
-        db.SaveChanges(); RefreshInventory(); IsFormOpen = false; 
+    [RelayCommand]
+    public void CycleInventoryUnit()
+    {
+        if (UnitTypes.Length == 0) return;
+        int idx = Array.IndexOf(UnitTypes, NewBaseUnit);
+        NewBaseUnit = UnitTypes[(idx + 1) % UnitTypes.Length];
+        ScanResultMessage = $"🔄 Base unit set to {NewBaseUnit}.";
     }
 
-    private void ClearForm() { NewBarcode = ""; NewName = ""; NewPrice = ""; NewQuantity = ""; NewExpirationDate = null; NewBaseUnit = "Unit"; }
+    public void SelectInventoryUnitIndex(int index)
+    {
+        if (index >= 0 && index < UnitTypes.Length)
+        {
+            NewBaseUnit = UnitTypes[index];
+            ScanResultMessage = $"🔄 Base unit set to {NewBaseUnit}.";
+        }
+    }
+
+    [RelayCommand]
+    public void SaveProduct()
+    {
+        if (string.IsNullOrWhiteSpace(NewBarcode) ||
+            string.IsNullOrWhiteSpace(NewName) ||
+            !decimal.TryParse(NewPrice, out decimal price) ||
+            !decimal.TryParse(NewQuantity, out decimal quantity))
+        {
+            ScanResultMessage = "⚠️ Please fill in Barcode, Name, Price, and Quantity.";
+            return;
+        }
+
+        if (price < 0 || quantity <= 0)
+        {
+            ScanResultMessage = "⚠️ Price cannot be negative and Quantity must be greater than 0.";
+            return;
+        }
+
+        string cleanBarcode = NewBarcode.Trim();
+        using var db = new AppDbContext();
+
+        // Check if a batch with the EXACT same Barcode, Price, and Expiration Date already exists
+        var existingBatch = db.Products.FirstOrDefault(p =>
+            p.Barcode == cleanBarcode &&
+            p.Price == price &&
+            p.ExpirationDate == NewExpirationDate);
+
+        if (existingBatch != null)
+        {
+            // Same batch -> ADD the new restock quantity to existing stock!
+            existingBatch.Name = NewName.Trim();
+            existingBatch.BaseUnit = NewBaseUnit;
+            existingBatch.StockQuantity += quantity;
+            ScanResultMessage = $"✅ Added {quantity} {NewBaseUnit} to existing batch of {NewName} (Total: {existingBatch.StockQuantity}).";
+        }
+        else
+        {
+            // Different price/expiry OR brand-new product -> Create a separate batch row!
+            db.Products.Add(new Product
+            {
+                Barcode = cleanBarcode,
+                Name = NewName.Trim(),
+                Price = price,
+                StockQuantity = quantity,
+                ExpirationDate = NewExpirationDate,
+                BaseUnit = NewBaseUnit
+            });
+            ScanResultMessage = $"✅ Saved new batch for {NewName} at Rs. {price:N2}!";
+        }
+
+        db.SaveChanges();
+        RefreshInventory();
+        ClearInventoryForm();
+    }
+    [RelayCommand]
+    public void ClearExpirationDate()
+    {
+        NewExpirationDate = null;
+        ScanResultMessage = "📅 Expiration date set to Not Set.";
+    }
+
+    [RelayCommand]
+    public void ClearInventoryForm()
+    {
+        NewBarcode = string.Empty;
+        NewName = string.Empty;
+        NewPrice = string.Empty;
+        NewQuantity = string.Empty;
+    }
+
+    [RelayCommand]
+    public void DeleteBatch(Product? batch)
+    {
+        if (batch == null) return;
+        using var db = new AppDbContext();
+        var target = db.Products.FirstOrDefault(p => p.Id == batch.Id);
+        if (target != null)
+        {
+            db.Products.Remove(target);
+            db.SaveChanges();
+            RefreshInventory();
+        }
+    }
+
+    private void ClearForm() { NewBarcode = ""; NewName = ""; NewPrice = ""; NewQuantity = ""; }
 
     [RelayCommand] public void DeleteProduct(Product product) { using var db = new AppDbContext(); db.Products.Remove(product); db.SaveChanges(); RefreshInventory(); }
     [RelayCommand] public void AddDirectlyToCart(Product product) => ProcessBarcode(product.Barcode);
@@ -497,12 +935,96 @@ public partial class MainViewModel : ObservableObject
             using var db = new AppDbContext();
             foreach (var cartItem in CurrentBill)
             {
-                var product = db.Products.FirstOrDefault(p => p.Barcode == cartItem.Item.Barcode);
+                var product = db.Products.Find(cartItem.Item.Id)
+                    ?? db.Products.FirstOrDefault(p => p.Barcode == cartItem.Item.Barcode);
                 if (product != null) product.StockQuantity += cartItem.Quantity;
             }
             db.SaveChanges();
         }
         // command to instantly close the entire program
         Environment.Exit(0);
+    }
+
+    [RelayCommand]
+    public void OpenClearDbPrompt() => IsConfirmClearDBOpen = true;
+
+    [RelayCommand]
+    public void CancelClearDbPrompt() => IsConfirmClearDBOpen = false;
+
+    // Clear DATABASE
+    [RelayCommand]
+    public void ConfirmClearDatabase()
+    {
+        try
+        {
+            // Close all active SQLite connections to ensure the database can be deleted
+            SqliteConnection.ClearAllPools();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
+            using (var db = new AppDbContext())
+            {
+                db.Database.EnsureDeleted(); // Deletes the database file
+                db.Database.Migrate(); // Recreates the database with the current schema
+            }
+
+            // Clear any active cart items in memory
+            CurrentBill?.Clear();
+            SuspendedBills?.Clear();
+            if (File.Exists("parked_bills.json")) File.Delete("parked_bills.json");
+
+            // Reload UI lists
+            RefreshInventory();
+            RefreshReports();
+
+            IsConfirmClearDBOpen = false;
+            ScanResultMessage = "✅ Database cleared successfully!";
+        }
+
+        catch (Exception ex)
+        {
+            IsConfirmClearDBOpen = false;
+            ScanResultMessage = $"❌ Failed to clear database: {ex.Message}";
+        }
+        { }
+    }
+    
+    // Restore DB from a selected file
+    public void RestoreDatabaseFromFile(string backupFilePath)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(backupFilePath) || !File.Exists(backupFilePath))
+                return;
+
+            // 1. Release all active SQLite file locks held by .NET
+            SqliteConnection.ClearAllPools();
+            GC.Collect();
+            GC.WaitForPendingFinalizers();
+
+            // remove the leftover WAL/SHM logs so they don't corrupt the restored file
+            if (File.Exists("store_billing.db-wal")) File.Delete("store_billing.db-wal");
+            if (File.Exists("store_billing.db-shm")) File.Delete("store_billing.db-shm");
+
+            // 2. Overwrite the database with the backup
+            File.Copy(backupFilePath, "store_billing.db", overwrite: true);
+
+            // ensure schema is up-to-date after restoring
+            using (var db = new AppDbContext())
+            {
+                db.Database.Migrate();
+            }
+
+            // 3. Reload the UI data
+            RefreshInventory();
+            RefreshReports();
+
+            ScanResultMessage = "✅ Database restored successfully!";
+        }
+
+        catch (Exception ex)
+        {
+            ScanResultMessage = $"❌ Restore failed: {ex.Message}";
+        }
     }
 }

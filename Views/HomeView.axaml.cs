@@ -11,6 +11,20 @@ public partial class HomeView : UserControl
         InitializeComponent();
     }
 
+    public void FocusScanner()
+    {
+        var scanner = this.FindControl<TextBox>("BarcodeScannerInput");
+        scanner?.Focus();
+        scanner?.SelectAll();
+    }
+
+    public void FocusInventorySearch()
+    {
+        var searchBox = this.FindControl<TextBox>("InventorySearchInput");
+        searchBox?.Focus();
+        searchBox?.SelectAll();
+    }
+
     private void BarcodeScannerInput_KeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key == Key.Enter)
@@ -18,19 +32,10 @@ public partial class HomeView : UserControl
             if (sender is TextBox textBox && !string.IsNullOrWhiteSpace(textBox.Text))
             {
                 var viewModel = (MainViewModel)DataContext!;
-                viewModel.ProcessBarcode(textBox.Text);
+                viewModel.ProcessBarcode(textBox.Text.Trim());
                 textBox.Text = ""; // Clear the scanner input
+                e.Handled = true;
             }
-        }
-    }
-
-    private void BillingQuantityInput_KeyDown(object? sender, KeyEventArgs e)
-    {
-        if (e.Key == Key.Enter)
-        {
-            // Focus back to the barcode scanner
-            var scanner = this.FindControl<TextBox>("BarcodeScannerInput");
-            scanner?.Focus();
         }
     }
 }
