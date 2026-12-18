@@ -1,0 +1,11 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="StoreBillingDesktop.Shared.UI.Molecules.FormField"
+             x:CompileBindings="False"
+             x:Name="Root">
+    <StackPanel Spacing="4">
+        <TextBlock Classes="atom-label"
+                   Text="{Binding Label, ElementName=Root}" />
+        <ContentPresenter Content="{Binding FieldContent, ElementName=Root}" />
+    </StackPanel>
+</UserControl>

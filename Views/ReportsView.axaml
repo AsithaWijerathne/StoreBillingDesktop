@@ -1,9 +1,9 @@
 <UserControl 
  xmlns="https://github.com/avaloniaui"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- xmlns:vm="using:StoreBillingDesktop.ViewModels"
+ xmlns:reports="using:StoreBillingDesktop.Features.Reports"
  xmlns:models="using:StoreBillingDesktop.Models"
- x:DataType="vm:MainViewModel"
+ x:DataType="reports:ReportsViewModel"
  x:Class="StoreBillingDesktop.Views.ReportsView">
 
     <DockPanel>

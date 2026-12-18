@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
-using StoreBillingDesktop.ViewModels;
+using StoreBillingDesktop.Features.Inventory;
 
 namespace StoreBillingDesktop.Views;
 
@@ -27,7 +27,7 @@ public partial class InventoryView : UserControl
 
     private void InvBarcodeInput_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter || DataContext is not MainViewModel vm) return;
+        if (e.Key != Key.Enter || DataContext is not InventoryViewModel vm) return;
 
         if (string.IsNullOrWhiteSpace(vm.NewName))
         {
@@ -49,7 +49,7 @@ public partial class InventoryView : UserControl
 
     private void InvQuantityInput_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter || DataContext is not MainViewModel vm) return;
+        if (e.Key != Key.Enter || DataContext is not InventoryViewModel vm) return;
 
         if (string.IsNullOrWhiteSpace(vm.NewPrice))
         {
@@ -57,7 +57,7 @@ public partial class InventoryView : UserControl
         }
         else
         {
-            vm.SaveProduct();
+            _ = vm.SaveProductAsync();
             FocusBox("InvBarcodeInput", selectAll: false);
         }
         e.Handled = true;
@@ -65,8 +65,8 @@ public partial class InventoryView : UserControl
 
     private void InvPriceInput_KeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter || DataContext is not MainViewModel vm) return;
-        vm.SaveProduct();
+        if (e.Key != Key.Enter || DataContext is not InventoryViewModel vm) return;
+        _ = vm.SaveProductAsync();
         FocusBox("InvBarcodeInput", selectAll: false);
         e.Handled = true;
     }

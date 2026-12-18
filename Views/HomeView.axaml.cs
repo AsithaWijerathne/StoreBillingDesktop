@@ -1,6 +1,6 @@
 using Avalonia.Controls;
-using Avalonia.Input; // Required for keyboard events
-using StoreBillingDesktop.ViewModels; // Required to talk to the Brain
+using Avalonia.Input;
+using StoreBillingDesktop.Features.Billing;
 
 namespace StoreBillingDesktop.Views;
 
@@ -29,11 +29,10 @@ public partial class HomeView : UserControl
     {
         if (e.Key == Key.Enter)
         {
-            if (sender is TextBox textBox && !string.IsNullOrWhiteSpace(textBox.Text))
+            if (sender is TextBox textBox && !string.IsNullOrWhiteSpace(textBox.Text) && DataContext is BillingViewModel vm)
             {
-                var viewModel = (MainViewModel)DataContext!;
-                viewModel.ProcessBarcode(textBox.Text.Trim());
-                textBox.Text = ""; // Clear the scanner input
+                _ = vm.ProcessBarcodeAsync(textBox.Text.Trim());
+                textBox.Text = "";
                 e.Handled = true;
             }
         }

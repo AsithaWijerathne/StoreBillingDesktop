@@ -1,0 +1,29 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="StoreBillingDesktop.Shared.UI.Molecules.ModalHost"
+             x:CompileBindings="False"
+             x:Name="Root">
+    <Border Background="{DynamicResource ModalBackdropBg}"
+            IsVisible="{Binding IsOpen, ElementName=Root}">
+        <Border Classes="atom-card"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                MinWidth="{Binding ModalMinWidth, ElementName=Root}"
+                MaxWidth="{Binding ModalMaxWidth, ElementName=Root}"
+                Padding="20">
+            <StackPanel Spacing="14">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="atom-h2"
+                               VerticalAlignment="Center"
+                               Text="{Binding Title, ElementName=Root}" />
+                    <Button Grid.Column="1"
+                            Classes="atom-secondary"
+                            Content="✕"
+                            Padding="8,4"
+                            Command="{Binding CloseCommand, ElementName=Root}" />
+                </Grid>
+                <ContentPresenter Content="{Binding ModalContent, ElementName=Root}" />
+            </StackPanel>
+        </Border>
+    </Border>
+</UserControl>

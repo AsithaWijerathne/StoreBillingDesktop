@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="using:StoreBillingDesktop.ViewModels"
+             xmlns:inventory="using:StoreBillingDesktop.Features.Inventory"
              xmlns:models="using:StoreBillingDesktop.Models"
-             x:DataType="vm:MainViewModel"
+             x:DataType="inventory:InventoryViewModel"
              x:Class="StoreBillingDesktop.Views.InventoryView">
 
     <UserControl.Styles>
