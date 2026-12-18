@@ -1,13 +1,15 @@
 using System;
+using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using StoreBilling.Application.DTOs;
 using StoreBilling.Application.UseCases.Auth;
 using StoreBillingDesktop.Shared.Services;
 
 namespace StoreBillingDesktop.Features.Auth;
 
 /// <summary>
-/// Feature ViewModel for terminal PIN authentication.
+/// Feature ViewModel for 8-digit Employee ID authentication.
 /// </summary>
 public sealed partial class LoginViewModel(AuthenticatePinUseCase authenticatePin) : ViewModelBase
 {
@@ -15,17 +17,17 @@ public sealed partial class LoginViewModel(AuthenticatePinUseCase authenticatePi
     private string _pin = string.Empty;
 
     [ObservableProperty]
-    private string _message = "Enter your secure PIN to access the terminal.";
+    private string _message = "Enter your 8-digit Employee ID to access the terminal.";
 
     [ObservableProperty]
     private bool _isFocused = true;
 
-    public event Action<bool>? Authenticated;
+    public event Action<AuthResultDto>? Authenticated;
 
     [RelayCommand]
-    public void Login()
+    public async Task LoginAsync()
     {
-        var result = authenticatePin.Execute(Pin);
+        var result = await authenticatePin.ExecuteAsync(Pin);
         Pin = string.Empty;
 
         if (result.IsFailure)
@@ -35,7 +37,7 @@ public sealed partial class LoginViewModel(AuthenticatePinUseCase authenticatePi
         }
 
         Message = string.Empty;
-        Authenticated?.Invoke(result.Value.IsAdmin);
+        Authenticated?.Invoke(result.Value);
     }
 
     [RelayCommand]

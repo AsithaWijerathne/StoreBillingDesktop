@@ -5,23 +5,23 @@ using StoreBilling.Domain.Common;
 namespace StoreBilling.Application.UseCases.Auth;
 
 /// <summary>
-/// Authenticates a store operator using their terminal PIN.
+/// Authenticates a store employee using their unique 8-digit ID.
 /// </summary>
 public sealed class AuthenticatePinUseCase(IPinAuthService pinAuthService)
 {
-    public Result<AuthResultDto> Execute(string pin)
+    public async Task<Result<AuthResultDto>> ExecuteAsync(string employeeCode, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(pin))
+        if (string.IsNullOrWhiteSpace(employeeCode))
         {
             return Result.Failure<AuthResultDto>(
-                Error.Validation("Auth.EmptyPin", "Please enter your PIN."));
+                Error.Validation("Auth.EmptyCode", "Please enter your 8-digit employee ID."));
         }
 
-        var auth = pinAuthService.Authenticate(pin.Trim());
+        var auth = await pinAuthService.AuthenticateAsync(employeeCode.Trim(), cancellationToken);
         if (!auth.IsAuthenticated)
         {
             return Result.Failure<AuthResultDto>(
-                Error.Validation("Auth.InvalidPin", "Incorrect PIN. Access Denied."));
+                Error.Validation("Auth.InvalidCode", "Invalid or inactive Employee ID. Access Denied."));
         }
 
         return Result.Success(auth);

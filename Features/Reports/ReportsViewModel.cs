@@ -107,6 +107,8 @@ public sealed partial class ReportsViewModel(IOrderRepository orderRepository) :
                     DiscountAmount = o.DiscountAmount,
                     TaxAmount = o.TaxAmount,
                     TotalAmount = o.TotalAmount,
+                    CashierEmployeeId = o.CashierEmployeeId,
+                    CashierName = o.CashierName,
                     OrderItems = o.Items.Select(i => new OrderItem
                     {
                         Id = i.Id,

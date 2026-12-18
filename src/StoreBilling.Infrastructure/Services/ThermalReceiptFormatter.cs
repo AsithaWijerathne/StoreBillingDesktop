@@ -17,6 +17,10 @@ public sealed class ThermalReceiptFormatter : IReceiptFormatter
         sb.AppendLine("            Sri Lanka             ");
         sb.AppendLine("==================================");
         sb.AppendLine($"Date: {data.OrderDate:yyyy-MM-dd hh:mm tt}");
+        if (!string.IsNullOrWhiteSpace(data.CashierName))
+        {
+            sb.AppendLine($"Cashier: {data.CashierName}");
+        }
         sb.AppendLine("----------------------------------");
 
         foreach (var line in data.Lines)

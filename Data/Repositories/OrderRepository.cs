@@ -21,6 +21,8 @@ public sealed class OrderRepository(
         DateTime orderDate,
         BillingTotalsDto totals,
         IReadOnlyList<CartLineDto> lines,
+        int? cashierEmployeeId = null,
+        string cashierName = "",
         CancellationToken cancellationToken = default)
     {
         var order = new Order
@@ -30,6 +32,8 @@ public sealed class OrderRepository(
             DiscountAmount = totals.DiscountAmount,
             TaxAmount = totals.TaxAmount,
             TotalAmount = totals.GrandTotal,
+            CashierEmployeeId = cashierEmployeeId,
+            CashierName = cashierName,
             OrderItems = lines.Select(line => new OrderItem
             {
                 ProductBarcode = line.Barcode,
@@ -78,6 +82,8 @@ public sealed class OrderRepository(
                 i.Quantity,
                 i.UnitPrice,
                 i.TotalPrice,
-                i.Unit)).ToList())).ToList();
+                i.Unit)).ToList(),
+            o.CashierEmployeeId,
+            o.CashierName)).ToList();
     }
 }

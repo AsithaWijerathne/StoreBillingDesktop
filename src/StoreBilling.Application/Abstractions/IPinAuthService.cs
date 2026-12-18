@@ -3,9 +3,9 @@ using StoreBilling.Application.DTOs;
 namespace StoreBilling.Application.Abstractions;
 
 /// <summary>
-/// Authenticates terminal operators by PIN.
+/// Authenticates terminal operators by their 8-digit employee ID.
 /// </summary>
 public interface IPinAuthService
 {
-    AuthResultDto Authenticate(string pin);
+    Task<AuthResultDto> AuthenticateAsync(string employeeCode, CancellationToken cancellationToken = default);
 }

@@ -57,7 +57,13 @@ public sealed class CheckoutOrderUseCase(
 
         await unitOfWork.ExecuteInTransactionAsync(async ct =>
         {
-            orderId = await orderRepository.CreateOrderAsync(orderDate, totalsDto, request.Lines, ct);
+            orderId = await orderRepository.CreateOrderAsync(
+                orderDate,
+                totalsDto,
+                request.Lines,
+                request.CashierEmployeeId,
+                request.CashierName,
+                ct);
 
             if (request.IsLoyaltyEnabled && request.CustomerId is int customerId)
             {
@@ -87,7 +93,8 @@ public sealed class CheckoutOrderUseCase(
             changeDue,
             customer?.PhoneNumber,
             pointsEarned,
-            updatedTotalPoints ?? 0));
+            updatedTotalPoints ?? 0,
+            request.CashierName));
 
         return Result.Success(new CheckoutResultDto(
             orderId,

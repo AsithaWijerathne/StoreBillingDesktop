@@ -16,4 +16,5 @@ public sealed record ReceiptDataDto(
     decimal ChangeDue,
     string? CustomerPhone,
     int PointsEarned,
-    int CustomerTotalPoints);
+    int CustomerTotalPoints,
+    string CashierName = "");

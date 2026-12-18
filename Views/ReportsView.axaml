@@ -70,10 +70,11 @@
                                     <DataTemplate x:DataType="models:Order">
                                         <Expander HorizontalAlignment="Stretch" Margin="0,0,0,8" CornerRadius="8" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
                                             <Expander.Header>
-                                                <Grid ColumnDefinitions="120, *, Auto" Margin="10,5">
+                                                <Grid ColumnDefinitions="120, *, Auto, Auto" Margin="10,5">
                                                     <TextBlock Grid.Column="0" Text="{Binding Id, StringFormat='Order #{0}'}" FontSize="16" FontWeight="Black" Foreground="{DynamicResource AccentSoftText}" VerticalAlignment="Center"/>
                                                     <TextBlock Grid.Column="1" Text="{Binding OrderDate, StringFormat='{}{0:hh:mm tt}'}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
-                                                    <TextBlock Grid.Column="2" Text="{Binding TotalAmount, StringFormat='Rs. {0:N2}'}" FontSize="18" FontWeight="Black" Foreground="#059669" VerticalAlignment="Center"/>
+                                                    <TextBlock Grid.Column="2" Text="{Binding CashierName, StringFormat='Cashier: {0}'}" IsVisible="{Binding CashierName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                                    <TextBlock Grid.Column="3" Text="{Binding TotalAmount, StringFormat='Rs. {0:N2}'}" FontSize="18" FontWeight="Black" Foreground="#059669" VerticalAlignment="Center"/>
                                                 </Grid>
                                             </Expander.Header>
                                             <Expander.Content>

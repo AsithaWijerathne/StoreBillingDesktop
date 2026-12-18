@@ -14,7 +14,7 @@ public partial class LoginView : UserControl
     {
         if (e.Key == Key.Enter && DataContext is LoginViewModel vm)
         {
-            vm.Login();
+            _ = vm.LoginAsync();
             e.Handled = true;
         }
         else if (e.Key == Key.Escape && DataContext is LoginViewModel vmEsc)

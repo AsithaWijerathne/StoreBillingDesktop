@@ -10,4 +10,6 @@ public sealed record OrderDto(
     decimal DiscountAmount,
     decimal TaxAmount,
     decimal TotalAmount,
-    IReadOnlyList<OrderItemDto> Items);
+    IReadOnlyList<OrderItemDto> Items,
+    int? CashierEmployeeId = null,
+    string CashierName = "");

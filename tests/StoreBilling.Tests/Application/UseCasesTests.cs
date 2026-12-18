@@ -2,6 +2,7 @@ using StoreBilling.Application.Abstractions;
 using StoreBilling.Application.DTOs;
 using StoreBilling.Application.UseCases.Auth;
 using StoreBilling.Application.UseCases.Billing;
+using StoreBilling.Application.UseCases.Employees;
 using StoreBilling.Application.UseCases.Inventory;
 using StoreBilling.Infrastructure.Services;
 
@@ -10,17 +11,44 @@ namespace StoreBilling.Tests.Application;
 public class UseCasesTests
 {
     [Fact]
-    public void AuthenticatePin_ReturnsExpectedRoles()
+    public async Task AuthenticatePin_ReturnsExpectedRoles()
     {
         var useCase = new AuthenticatePinUseCase(new PinAuthService());
 
-        var admin = useCase.Execute("1234");
-        var cashier = useCase.Execute("0000");
-        var invalid = useCase.Execute("9999");
+        var admin = await useCase.ExecuteAsync("12345678");
+        var cashier = await useCase.ExecuteAsync("0000");
+        var invalid = await useCase.ExecuteAsync("99999999");
 
-        Assert.True(admin.IsSuccess && admin.Value.IsAdmin);
+        Assert.True(admin.IsSuccess && admin.Value.IsAdmin && admin.Value.IsSuperAdmin);
         Assert.True(cashier.IsSuccess && !cashier.Value.IsAdmin);
         Assert.True(invalid.IsFailure);
+    }
+
+    [Fact]
+    public async Task CreateEmployee_GeneratesUniqueEightDigitCode()
+    {
+        var repo = new FakeEmployeeRepository();
+        var useCase = new CreateEmployeeUseCase(repo, new FakeClock(new DateTime(2026, 12, 18)));
+
+        var result = await useCase.ExecuteAsync(new CreateEmployeeRequestDto("Nimal Perera", true, false, false));
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(8, result.Value.EmployeeCode.Length);
+        Assert.True(int.TryParse(result.Value.EmployeeCode, out _));
+        Assert.True(result.Value.CanManageInventory);
+        Assert.False(result.Value.CanConfigureDiscounts);
+    }
+
+    [Fact]
+    public async Task UpdateEmployeePermissions_PreventsDeactivatingSuperAdmin()
+    {
+        var repo = new FakeEmployeeRepository();
+        var useCase = new UpdateEmployeePermissionsUseCase(repo);
+
+        var result = await useCase.ExecuteAsync(new UpdateEmployeePermissionsRequestDto(1, true, true, true, IsActive: false));
+
+        Assert.True(result.IsFailure);
+        Assert.Equal("Employee.CannotDeactivateSuperAdmin", result.Error.Code);
     }
 
     [Fact]
@@ -43,7 +71,9 @@ public class UseCasesTests
             IsTaxEnabled: false,
             IsLoyaltyEnabled: true,
             AmountTendered: 500m,
-            CustomerId: 7);
+            CustomerId: 7,
+            CashierEmployeeId: 2,
+            CashierName: "Nimal Perera");
 
         var result = await useCase.ExecuteAsync(request);
 
@@ -53,6 +83,7 @@ public class UseCasesTests
         Assert.Equal(4, result.Value.PointsEarned);
         Assert.Equal(14, result.Value.CustomerTotalPoints);
         Assert.Contains("Rice", result.Value.ReceiptText);
+        Assert.Contains("Cashier: Nimal Perera", result.Value.ReceiptText);
     }
 
     [Fact]
@@ -106,11 +137,65 @@ public class UseCasesTests
 
     private sealed class FakeOrderRepository : IOrderRepository
     {
-        public Task<int> CreateOrderAsync(DateTime orderDate, BillingTotalsDto totals, IReadOnlyList<CartLineDto> lines, CancellationToken cancellationToken = default)
+        public Task<int> CreateOrderAsync(
+            DateTime orderDate,
+            BillingTotalsDto totals,
+            IReadOnlyList<CartLineDto> lines,
+            int? cashierEmployeeId = null,
+            string cashierName = "",
+            CancellationToken cancellationToken = default)
             => Task.FromResult(101);
 
         public Task<IReadOnlyList<OrderDto>> GetOrdersAsync(CancellationToken cancellationToken = default)
             => Task.FromResult<IReadOnlyList<OrderDto>>([]);
+    }
+
+    private sealed class FakeEmployeeRepository : IEmployeeRepository
+    {
+        private readonly List<EmployeeDto> _employees =
+        [
+            new(1, "Super Admin", "12345678", true, true, true, true, true, new DateTime(2026, 12, 18))
+        ];
+
+        public Task<IReadOnlyList<EmployeeDto>> GetAllAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlyList<EmployeeDto>>(_employees);
+
+        public Task<EmployeeDto?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+            => Task.FromResult(_employees.FirstOrDefault(e => e.Id == id));
+
+        public Task<EmployeeDto?> GetByCodeAsync(string employeeCode, CancellationToken cancellationToken = default)
+            => Task.FromResult(_employees.FirstOrDefault(e => e.EmployeeCode == employeeCode));
+
+        public Task<bool> CodeExistsAsync(string employeeCode, CancellationToken cancellationToken = default)
+            => Task.FromResult(_employees.Any(e => e.EmployeeCode == employeeCode));
+
+        public Task<EmployeeDto> AddAsync(
+            string fullName,
+            string employeeCode,
+            bool canManageInventory,
+            bool canConfigureDiscounts,
+            bool canManageEmployees,
+            DateTime createdAt,
+            CancellationToken cancellationToken = default)
+        {
+            var dto = new EmployeeDto(_employees.Count + 1, fullName, employeeCode, false, canManageInventory, canConfigureDiscounts, canManageEmployees, true, createdAt);
+            _employees.Add(dto);
+            return Task.FromResult(dto);
+        }
+
+        public Task<EmployeeDto?> UpdatePermissionsAsync(UpdateEmployeePermissionsRequestDto request, CancellationToken cancellationToken = default)
+        {
+            var idx = _employees.FindIndex(e => e.Id == request.EmployeeId);
+            if (idx < 0) return Task.FromResult<EmployeeDto?>(null);
+            _employees[idx] = _employees[idx] with
+            {
+                CanManageInventory = request.CanManageInventory,
+                CanConfigureDiscounts = request.CanConfigureDiscounts,
+                CanManageEmployees = request.CanManageEmployees,
+                IsActive = request.IsActive
+            };
+            return Task.FromResult<EmployeeDto?>(_employees[idx]);
+        }
     }
 
     private sealed class FakeCustomerRepository(CustomerDto? customer) : ICustomerRepository

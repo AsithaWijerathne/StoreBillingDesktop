@@ -7,6 +7,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Linq;
 using StoreBilling.Application;
 using StoreBilling.Application.Abstractions;
 using StoreBilling.Infrastructure;
@@ -15,10 +16,12 @@ using StoreBillingDesktop.Data;
 using StoreBillingDesktop.Data.Repositories;
 using StoreBillingDesktop.Features.Auth;
 using StoreBillingDesktop.Features.Billing;
+using StoreBillingDesktop.Features.Employees;
 using StoreBillingDesktop.Features.Inventory;
 using StoreBillingDesktop.Features.Reports;
 using StoreBillingDesktop.Features.Settings;
 using StoreBillingDesktop.Features.Shell;
+using StoreBillingDesktop.Models;
 using StoreBillingDesktop.Shared.Services;
 
 namespace StoreBillingDesktop;
@@ -76,6 +79,8 @@ public partial class App : Application
         services.AddTransient<IProductRepository, ProductRepository>();
         services.AddTransient<IOrderRepository, OrderRepository>();
         services.AddTransient<ICustomerRepository, CustomerRepository>();
+        services.AddTransient<IEmployeeRepository, EmployeeRepository>();
+        services.AddTransient<IPinAuthService, DatabasePinAuthService>();
 
         services.AddSingleton<INavigationService, NavigationService>();
         services.AddSingleton<IDialogService, DialogService>();
@@ -84,6 +89,7 @@ public partial class App : Application
         services.AddTransient<LoginViewModel>();
         services.AddSingleton<SettingsViewModel>();
         services.AddSingleton<InventoryViewModel>();
+        services.AddTransient<EmployeesViewModel>();
         services.AddTransient<ReportsViewModel>();
         services.AddSingleton<BillingViewModel>();
         services.AddSingleton<MainShellViewModel>();
@@ -100,6 +106,7 @@ public partial class App : Application
             using var db = factory.CreateDbContext();
             db.Database.Migrate();
             SqlitePragmaHelper.ApplyPragmas(db);
+            SeedDefaultSuperAdmin(db, logger);
             logger.LogInformation("Database initialized and SQLite WAL pragmas applied.");
         }
         catch (Exception ex)
@@ -107,6 +114,25 @@ public partial class App : Application
             logger.LogError(ex, "Database initialization failed.");
             throw;
         }
+    }
+
+    private static void SeedDefaultSuperAdmin(AppDbContext db, ILogger logger)
+    {
+        if (db.Employees.Any()) return;
+
+        db.Employees.Add(new Employee
+        {
+            FullName = "Super Admin",
+            EmployeeCode = "12345678",
+            IsSuperAdmin = true,
+            CanManageInventory = true,
+            CanConfigureDiscounts = true,
+            CanManageEmployees = true,
+            IsActive = true,
+            CreatedAt = DateTime.Now
+        });
+        db.SaveChanges();
+        logger.LogInformation("Seeded default Super Admin account (ID: 12345678).");
     }
 
     private static void RegisterGlobalExceptionHandlers(ILogger logger)

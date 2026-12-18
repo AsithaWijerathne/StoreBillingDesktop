@@ -199,7 +199,7 @@ public partial class MainWindow : Window
 
         if (!vm.IsHomeViewOpen) return;
 
-        if (vm.IsAdmin && ctrl && e.Key == Key.N) { vm.Inventory.OpenNewProductForm(); e.Handled = true; return; }
+        if (vm.CanManageInventory && ctrl && e.Key == Key.N) { vm.Inventory.OpenNewProductForm(); e.Handled = true; return; }
 
         if (e.Key == Key.F1) { this.FindControl<Views.HomeView>("HomeViewControl")?.FocusScanner(); e.Handled = true; }
         else if (e.Key == Key.F2 || (ctrl && e.Key == Key.U)) { vm.Billing.CycleUnit(); e.Handled = true; }
@@ -298,7 +298,7 @@ public partial class MainWindow : Window
     {
         if (e.Key == Key.Enter && DataContext is MainShellViewModel vm)
         {
-            vm.Auth.Login();
+            _ = vm.Auth.LoginAsync();
             e.Handled = true;
         }
     }

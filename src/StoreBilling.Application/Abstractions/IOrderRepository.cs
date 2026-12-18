@@ -11,6 +11,8 @@ public interface IOrderRepository
         DateTime orderDate,
         BillingTotalsDto totals,
         IReadOnlyList<CartLineDto> lines,
+        int? cashierEmployeeId = null,
+        string cashierName = "",
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<OrderDto>> GetOrdersAsync(CancellationToken cancellationToken = default);

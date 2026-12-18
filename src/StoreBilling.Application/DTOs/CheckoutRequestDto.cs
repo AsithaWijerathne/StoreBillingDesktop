@@ -11,4 +11,6 @@ public sealed record CheckoutRequestDto(
     bool IsTaxEnabled,
     bool IsLoyaltyEnabled,
     decimal AmountTendered,
-    int? CustomerId);
+    int? CustomerId,
+    int? CashierEmployeeId = null,
+    string CashierName = "");

@@ -4,14 +4,19 @@ using StoreBilling.Application.DTOs;
 namespace StoreBilling.Infrastructure.Services;
 
 /// <summary>
-/// Default PIN authentication service for store terminal roles.
+/// Fallback in-memory PIN authentication service (used when DB auth is not registered, e.g., unit tests).
 /// </summary>
 public sealed class PinAuthService : IPinAuthService
 {
-    public AuthResultDto Authenticate(string pin) => pin switch
+    public Task<AuthResultDto> AuthenticateAsync(string employeeCode, CancellationToken cancellationToken = default)
     {
-        "1234" => new AuthResultDto(IsAuthenticated: true, IsAdmin: true),
-        "0000" => new AuthResultDto(IsAuthenticated: true, IsAdmin: false),
-        _ => new AuthResultDto(IsAuthenticated: false, IsAdmin: false)
-    };
+        var result = employeeCode switch
+        {
+            "12345678" or "1234" => new AuthResultDto(true, true, null, "Super Admin", true, true, true, true),
+            "0000" => new AuthResultDto(true, false, null, "Cashier", false, false, false, false),
+            _ => new AuthResultDto(false, false)
+        };
+
+        return Task.FromResult(result);
+    }
 }

@@ -43,6 +43,12 @@ public sealed partial class BillingViewModel : ViewModelBase
     public ObservableCollection<Product> MatchingBatches { get; } = new();
 
     [ObservableProperty] private bool _isAdmin;
+    [ObservableProperty] private bool _canManageInventory;
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsDiscountInputVisible))]
+    private bool _canConfigureDiscounts;
+    [ObservableProperty] private int? _currentEmployeeId;
+    [ObservableProperty] private string _currentEmployeeName = string.Empty;
     [ObservableProperty] private string _searchQuery = string.Empty;
     [ObservableProperty] private string _scanResultMessage = "Ready for next scan...";
     [ObservableProperty] private CartItem? _selectedCartItem;
@@ -58,6 +64,7 @@ public sealed partial class BillingViewModel : ViewModelBase
     // Settings mirrors
     public bool IsLoyaltyEnabled => _settings.IsLoyaltyEnabled;
     public bool IsDiscountEnabled => _settings.IsDiscountEnabled;
+    public bool IsDiscountInputVisible => _settings.IsDiscountEnabled && CanConfigureDiscounts;
     public bool IsTaxEnabled => _settings.IsTaxEnabled;
 
     // Alerts
@@ -110,6 +117,7 @@ public sealed partial class BillingViewModel : ViewModelBase
             else if (e.PropertyName is nameof(SettingsViewModel.IsDiscountEnabled))
             {
                 OnPropertyChanged(nameof(IsDiscountEnabled));
+                OnPropertyChanged(nameof(IsDiscountInputVisible));
                 RecalculateTotal();
             }
             else if (e.PropertyName is nameof(SettingsViewModel.IsTaxEnabled))
@@ -566,7 +574,9 @@ public sealed partial class BillingViewModel : ViewModelBase
             IsTaxEnabled,
             IsLoyaltyEnabled,
             tendered,
-            _currentCustomer?.Id));
+            _currentCustomer?.Id,
+            CurrentEmployeeId,
+            CurrentEmployeeName));
 
         if (result.IsFailure)
         {
@@ -610,6 +620,10 @@ public sealed partial class BillingViewModel : ViewModelBase
         CurrentBill.Clear();
         SelectedCartItem = null;
         IsAdmin = false;
+        CanManageInventory = false;
+        CanConfigureDiscounts = false;
+        CurrentEmployeeId = null;
+        CurrentEmployeeName = string.Empty;
         RecalculateTotal();
     }
 
