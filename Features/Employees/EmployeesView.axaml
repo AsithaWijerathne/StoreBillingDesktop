@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:employees="using:StoreBillingDesktop.Features.Employees"
+             x:DataType="employees:EmployeesViewModel"
+             x:Class="StoreBillingDesktop.Features.Employees.EmployeesView">
+
+    <Grid ColumnDefinitions="380, *" Margin="10">
+        <!-- LEFT: Hire New Employee -->
+        <Border Grid.Column="0" Classes="atom-card" Padding="24" Margin="0,0,15,0" VerticalAlignment="Top">
+            <StackPanel Spacing="14">
+                <TextBlock Classes="atom-h1" Text="👥 Add Employee" />
+                <TextBlock Classes="atom-muted"
+                           TextWrapping="Wrap"
+                           Text="Each new employee automatically receives a unique 8-digit login ID." />
+
+                <StackPanel Spacing="4">
+                    <TextBlock Classes="atom-label" Text="Full Name" />
+                    <TextBox Classes="atom-input"
+                             Text="{Binding NewFullName}"
+                             Watermark="e.g. Nimal Perera" />
+                </StackPanel>
+
+                <TextBlock Classes="atom-label" Text="Granted Permissions" Margin="0,6,0,0" />
+                <CheckBox IsChecked="{Binding NewCanManageInventory}" Content="Manage Inventory" />
+                <CheckBox IsChecked="{Binding NewCanConfigureDiscounts}" Content="Configure Discounts at Billing" />
+                <CheckBox IsChecked="{Binding NewCanManageEmployees}" Content="Hire &amp; Manage Staff" />
+
+                <Button Classes="atom-primary"
+                        Content="+ Generate 8-Digit ID &amp; Save"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding CreateEmployeeCommand}" />
+
+                <Border Classes="atom-badge" IsVisible="{Binding HasGeneratedCodeBanner}">
+                    <TextBlock Text="{Binding LastGeneratedCodeBanner}"
+                               FontWeight="Bold"
+                               Foreground="{DynamicResource AccentSoftText}"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource AccentSoftText}"
+                           TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- RIGHT: Employee Directory & Permissions -->
+        <Border Grid.Column="1" Classes="atom-card" Padding="24">
+            <DockPanel>
+                <Grid DockPanel.Dock="Top" ColumnDefinitions="*, Auto" Margin="0,0,0,16">
+                    <TextBlock Grid.Column="0" Classes="atom-h1" Text="Employee Directory" />
+                    <Button Grid.Column="1" Classes="atom-secondary" Content="↻ Refresh" Command="{Binding RefreshCommand}" />
+                </Grid>
+
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding Employees}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="employees:EmployeeItemViewModel">
+                                <Border Background="{DynamicResource SubtleCardBg}"
+                                        BorderBrush="{DynamicResource CardBorder}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="14"
+                                        Margin="0,0,0,10">
+                                    <Grid ColumnDefinitions="200, *, Auto">
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                                            <TextBlock Text="{Binding FullName}" FontWeight="Bold" FontSize="15" Foreground="{DynamicResource TextPrimary}" />
+                                            <TextBlock Text="{Binding EmployeeCode, StringFormat='ID: {0}'}" FontWeight="SemiBold" FontSize="13" Foreground="{DynamicResource AccentSoftText}" />
+                                            <TextBlock Text="{Binding RoleLabel}" Classes="atom-muted" />
+                                        </StackPanel>
+
+                                        <WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <CheckBox IsChecked="{Binding CanManageInventory}" IsEnabled="{Binding !IsSuperAdmin}" Content="Inventory" Margin="0,0,14,0" />
+                                            <CheckBox IsChecked="{Binding CanConfigureDiscounts}" IsEnabled="{Binding !IsSuperAdmin}" Content="Discounts" Margin="0,0,14,0" />
+                                            <CheckBox IsChecked="{Binding CanManageEmployees}" IsEnabled="{Binding !IsSuperAdmin}" Content="Hiring" Margin="0,0,14,0" />
+                                            <CheckBox IsChecked="{Binding IsActive}" IsEnabled="{Binding !IsSuperAdmin}" Content="Active" />
+                                        </WrapPanel>
+
+                                        <Button Grid.Column="2"
+                                                x:CompileBindings="False"
+                                                Classes="atom-primary"
+                                                Content="Save"
+                                                IsVisible="{Binding !IsSuperAdmin}"
+                                                Command="{Binding $parent[UserControl].DataContext.SavePermissionsCommand}"
+                                                CommandParameter="{Binding}"
+                                                VerticalAlignment="Center" />
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -1,8 +1,8 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:models="using:StoreBillingDesktop.Models"
-             xmlns:vm="using:StoreBillingDesktop.ViewModels" 
-             x:DataType="vm:MainViewModel"
+             xmlns:billing="using:StoreBillingDesktop.Features.Billing"
+             x:DataType="billing:BillingViewModel"
              x:Class="StoreBillingDesktop.Views.HomeView">
 
     <UserControl.Styles>
@@ -59,7 +59,7 @@
                             <TextBlock Grid.Column="1" Text="{Binding SubTotal, StringFormat='Rs. {0:N2}'}" FontSize="16" FontWeight="Bold" Foreground="#D1D5DB" VerticalAlignment="Center"/>
                         </Grid>
 
-                        <Grid ColumnDefinitions="Auto, *, Auto" IsVisible="{Binding IsDiscountEnabled}">
+                        <Grid ColumnDefinitions="Auto, *, Auto" IsVisible="{Binding IsDiscountInputVisible}">
                             <TextBlock Grid.Column="0" Text="Discount %:" FontSize="14" Foreground="#9CA3AF" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <NumericUpDown Grid.Column="1" Value="{Binding DiscountPercentage}" Minimum="0" Maximum="100" FormatString="0.0" Height="30" Padding="5" CornerRadius="4" VerticalAlignment="Center"/>
                             <TextBlock Grid.Column="2" Text="{Binding DiscountAmount, StringFormat='- Rs. {0:N2}'}" FontSize="14" FontWeight="Bold" Foreground="#F87171" VerticalAlignment="Center" Margin="10,0,0,0"/>
@@ -99,7 +99,7 @@
                 <Grid DockPanel.Dock="Top" ColumnDefinitions="*, Auto, Auto" Margin="0,0,0,15">
                     <TextBlock Grid.Column="0" Text="Live Inventory" FontSize="22" FontWeight="Black" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
                     <Button Grid.Column="1" Content="{Binding AlertCount, StringFormat='🔔 Alerts ({0})'}" Command="{Binding OpenAlertsCommand}" Background="{Binding AlertButtonColor}" Foreground="White" FontWeight="Bold" Padding="15,8" CornerRadius="6" Margin="0,0,10,0"/>
-                    <Button Grid.Column="2" Content="+ Add New" IsVisible="{Binding IsAdmin}" Command="{Binding OpenNewProductFormCommand}" Background="#2563EB" Foreground="White" FontWeight="Bold" Padding="15,8" CornerRadius="6"/>
+                    <Button Grid.Column="2" Content="+ Add New" IsVisible="{Binding CanManageInventory}" Command="{Binding OpenNewProductFormCommand}" Background="#2563EB" Foreground="White" FontWeight="Bold" Padding="15,8" CornerRadius="6"/>
                 </Grid>
                 
                 <TextBox DockPanel.Dock="Top" x:Name="InventorySearchInput" Text="{Binding SearchQuery}" Watermark="🔍 Search by name or barcode (Ctrl+F)..." CornerRadius="6" Margin="0,0,0,15" Padding="8"/>
@@ -122,8 +122,8 @@
                                     
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,10,0,0">
                                         <Button x:CompileBindings="False" Content="To Bill" Command="{Binding $parent[UserControl].DataContext.AddDirectlyToCartCommand}" CommandParameter="{Binding}" Background="#10B981" Foreground="White" FontSize="12" Padding="8,4" CornerRadius="4"/>
-                                        <Button x:CompileBindings="False" Content="Edit" IsVisible="{Binding $parent[UserControl].DataContext.IsAdmin}" Command="{Binding $parent[UserControl].DataContext.EditProductCommand}" CommandParameter="{Binding}" Background="#F59E0B" Foreground="White" FontSize="12" Padding="8,4" CornerRadius="4"/>
-                                        <Button x:CompileBindings="False" Content="Del" IsVisible="{Binding $parent[UserControl].DataContext.IsAdmin}" Command="{Binding $parent[UserControl].DataContext.DeleteProductCommand}" CommandParameter="{Binding}" Background="#EF4444" Foreground="White" FontSize="12" Padding="8,4" CornerRadius="4"/>
+                                        <Button x:CompileBindings="False" Content="Edit" IsVisible="{Binding $parent[UserControl].DataContext.CanManageInventory}" Command="{Binding $parent[UserControl].DataContext.EditProductCommand}" CommandParameter="{Binding}" Background="#F59E0B" Foreground="White" FontSize="12" Padding="8,4" CornerRadius="4"/>
+                                        <Button x:CompileBindings="False" Content="Del" IsVisible="{Binding $parent[UserControl].DataContext.CanManageInventory}" Command="{Binding $parent[UserControl].DataContext.DeleteProductCommand}" CommandParameter="{Binding}" Background="#EF4444" Foreground="White" FontSize="12" Padding="8,4" CornerRadius="4"/>
                                     </StackPanel>
                                     
                                 </StackPanel>

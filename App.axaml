@@ -1,59 +1,24 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:services="using:StoreBillingDesktop.Shared.Services"
              x:Class="StoreBillingDesktop.App"
              RequestedThemeVariant="Default">
              <!-- "Default" ThemeVariant follows system theme variant. "Dark" or "Light" are other available options. -->
 
+    <Application.DataTemplates>
+        <services:ViewLocator />
+    </Application.DataTemplates>
+
     <Application.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.ThemeDictionaries>
-                <ResourceDictionary x:Key="Light">
-                    <SolidColorBrush x:Key="AppPageBg" Color="#F4F6F8" />
-                    <SolidColorBrush x:Key="CardBg" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="SubtleCardBg" Color="#F9FAFB" />
-                    <SolidColorBrush x:Key="MutedSurfaceBg" Color="#F3F4F6" />
-                    <SolidColorBrush x:Key="CardBorder" Color="#E5E7EB" />
-                    <SolidColorBrush x:Key="DividerColor" Color="#F3F4F6" />
-                    <SolidColorBrush x:Key="TextPrimary" Color="#111827" />
-                    <SolidColorBrush x:Key="TextSecondary" Color="#374151" />
-                    <SolidColorBrush x:Key="TextMuted" Color="#6B7280" />
-                    <SolidColorBrush x:Key="SidebarBg" Color="#1F2937" />
-                    <SolidColorBrush x:Key="AccentSoftBg" Color="#EFF6FF" />
-                    <SolidColorBrush x:Key="AccentSoftBorder" Color="#BFDBFE" />
-                    <SolidColorBrush x:Key="AccentSoftText" Color="#1D4ED8" />
-                    <SolidColorBrush x:Key="NeutralButtonBg" Color="#E5E7EB" />
-                    <SolidColorBrush x:Key="NeutralButtonText" Color="#374151" />
-                    <SolidColorBrush x:Key="DangerSoftBg" Color="#FEF2F2" />
-                    <SolidColorBrush x:Key="DangerSoftBorder" Color="#FCA5A5" />
-                    <SolidColorBrush x:Key="DangerSoftText" Color="#991B1B" />
-                    <SolidColorBrush x:Key="DangerSoftSubText" Color="#7F1D1D" />
-                </ResourceDictionary>
-                <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="AppPageBg" Color="#0F172A" />
-                    <SolidColorBrush x:Key="CardBg" Color="#1E293B" />
-                    <SolidColorBrush x:Key="SubtleCardBg" Color="#263348" />
-                    <SolidColorBrush x:Key="MutedSurfaceBg" Color="#334155" />
-                    <SolidColorBrush x:Key="CardBorder" Color="#334155" />
-                    <SolidColorBrush x:Key="DividerColor" Color="#334155" />
-                    <SolidColorBrush x:Key="TextPrimary" Color="#F8FAFC" />
-                    <SolidColorBrush x:Key="TextSecondary" Color="#E2E8F0" />
-                    <SolidColorBrush x:Key="TextMuted" Color="#94A3B8" />
-                    <SolidColorBrush x:Key="SidebarBg" Color="#020617" />
-                    <SolidColorBrush x:Key="AccentSoftBg" Color="#172554" />
-                    <SolidColorBrush x:Key="AccentSoftBorder" Color="#1D4ED8" />
-                    <SolidColorBrush x:Key="AccentSoftText" Color="#93C5FD" />
-                    <SolidColorBrush x:Key="NeutralButtonBg" Color="#334155" />
-                    <SolidColorBrush x:Key="NeutralButtonText" Color="#F1F5F9" />
-                    <SolidColorBrush x:Key="DangerSoftBg" Color="#450A0A" />
-                    <SolidColorBrush x:Key="DangerSoftBorder" Color="#991B1B" />
-                    <SolidColorBrush x:Key="DangerSoftText" Color="#FCA5A5" />
-                    <SolidColorBrush x:Key="DangerSoftSubText" Color="#FECACA" />
-                </ResourceDictionary>
-            </ResourceDictionary.ThemeDictionaries>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://StoreBillingDesktop/Shared/UI/Tokens/DesignTokens.axaml" />
+            </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>
 
     <Application.Styles>
         <FluentTheme />
+        <StyleInclude Source="avares://StoreBillingDesktop/Shared/UI/Atoms/AtomicStyles.axaml" />
     </Application.Styles>
 </Application>

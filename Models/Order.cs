@@ -12,6 +12,9 @@ public class Order
     public decimal TaxAmount { get; set; }
     
     public decimal TotalAmount { get; set; } // The final Grand Total
-    
+
+    public int? CashierEmployeeId { get; set; }
+    public string CashierName { get; set; } = string.Empty;
+
     public List<OrderItem> OrderItems { get; set; } = new();
 }

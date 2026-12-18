@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:auth="using:StoreBillingDesktop.Features.Auth"
+             xmlns:behaviors="using:StoreBillingDesktop.Shared.Behaviors"
+             xmlns:molecules="using:StoreBillingDesktop.Shared.UI.Molecules"
+             x:Class="StoreBillingDesktop.Features.Auth.LoginView"
+             x:DataType="auth:LoginViewModel">
+    <Grid Background="{DynamicResource AppPageBg}">
+        <Border Classes="atom-card"
+                Width="380"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Padding="28">
+            <StackPanel Spacing="16">
+                <TextBlock Classes="atom-h1"
+                           HorizontalAlignment="Center"
+                           Text="◈ SUBCOUNTER" />
+                <TextBlock Classes="atom-muted"
+                           HorizontalAlignment="Center"
+                           Text="{Binding Message}"
+                           TextWrapping="Wrap" />
+
+                <molecules:FormField Label="Terminal PIN">
+                    <TextBox Classes="atom-input"
+                             PasswordChar="●"
+                             Text="{Binding Pin}"
+                             Watermark="Enter PIN..."
+                             behaviors:FocusBehavior.FocusWhenTrue="{Binding IsFocused}"
+                             KeyDown="PinBox_KeyDown" />
+                </molecules:FormField>
+
+                <Button Classes="atom-primary"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Content="Unlock Terminal"
+                        Command="{Binding LoginCommand}" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

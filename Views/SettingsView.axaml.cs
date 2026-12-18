@@ -3,7 +3,7 @@ using System.IO;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using StoreBillingDesktop.ViewModels;
+using StoreBillingDesktop.Features.Settings;
 
 namespace StoreBillingDesktop.Views;
 
@@ -46,11 +46,11 @@ public partial class SettingsView : UserControl
             }
         });
 
-        // 4. Pass the chosen file path to MainViewModel
+        // 4. Pass the chosen file path to SettingsViewModel
         if (files.Count >= 1)
         {
             string selectedFilePath = files[0].Path.LocalPath;
-            if (DataContext is MainViewModel vm)
+            if (DataContext is SettingsViewModel vm)
             {
                 vm.RestoreDatabaseFromFile(selectedFilePath);
             }
